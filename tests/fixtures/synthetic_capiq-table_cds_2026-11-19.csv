@@ -1,0 +1,10 @@
+Source: SYNTHETIC TEST DATA in Capital IQ table layout, Credit Default Swaps, Sr. Unsecured USD XR14, conventional spread mid (bps), as of 11/19/2026. Model: R=40%, r=4% flat, quarterly premiums.
+
+Company,Ticker,Coupon (bp),3M,6M,1Y,2Y,3Y,5Y,7Y,10Y,30Y
+Synthetic IG Co,SIG,100,50.000,55.000,60.000,72.000,85.000,110.000,125.000,140.000,170.000
+Synthetic HY Co,SHY,500,230.000,240.000,250.000,300.000,350.000,420.000,450.000,470.000,500.000
+Synthetic Distressed Co,SDI,500,1300.000,1250.000,1200.000,1050.000,950.000,800.000,720.000,650.000,600.000
+Synthetic Gap Co,SGP,100,20.000,21.000,22.000,25.000,30.000,40.000,,60.000,80.000
+
+Company,Ticker,Bootstrap lambda 0-1Y,Survival Q(5Y)
+Synthetic IG Co,SIG,0.009950,0.9107
