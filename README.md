@@ -2,7 +2,7 @@
 
 MSF 8615 Derivatives, Villanova University · Team: benhennig, [teammates]
 
-**Live app:** [Streamlit link, once deployed]
+**Live app:** Add the Streamlit Community Cloud URL here after deployment.
 
 ## The question
 What default risk is the CDS market pricing in? Given a term structure of CDS spreads and a
@@ -191,6 +191,25 @@ streamlit run app.py
 ```
 New to Streamlit? [`docs/streamlit.md`](docs/streamlit.md) explains how an app works (the script
 reruns from top to bottom on every click), with caching, layout and deployment.
+
+## Deploy on Streamlit Community Cloud
+Before deploying this repository publicly, confirm that the instructor's written permission
+specifically covers internet hosting and displaying or downloading the Capital IQ data. The app
+automatically reads files in `data/licensed/` and offers data-derived CSV downloads. If the
+permission does not cover that use, do not deploy this version publicly; prepare a deployment
+without the licensed files and prevent the hosted app from loading them.
+
+Once permission is confirmed:
+1. Push this repository to GitHub.
+2. Sign in at [share.streamlit.io](https://share.streamlit.io/) with the GitHub account that can
+   access this repository, then choose **Create app**.
+3. Select repository `bowy1/CDS-App-project`, branch `main`, and main file `app.py`. Choose
+   Python 3.12 if prompted.
+4. Choose **Deploy**. Community Cloud installs the packages from `requirements.txt`; future
+   pushes to the selected branch update the app.
+5. After it starts, copy its URL into the **Live app** line at the top of this README.
+
+The app does not need secrets to run. The single-curve mode uses hypothetical scenarios.
 
 ## Limitations
 - The preset spreads are hypothetical. Observed Capital IQ curves come from `data/licensed/` and
