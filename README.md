@@ -1,6 +1,6 @@
 # CDS App
 
-MSF 8615 Derivatives, Villanova University · Team: benhennig (other members to be added by team)
+MSF 8615 Derivatives, Villanova University · Team: Bo Wu, Ben Hennig, Aryan Rath
 
 **Live app:** [https://cds-proj.streamlit.app/](https://cds-proj.streamlit.app/)
 
