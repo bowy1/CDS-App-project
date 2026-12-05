@@ -16,8 +16,9 @@ compares an exact piecewise-constant bootstrap with a smooth Nelson-Siegel curve
   Pro CDS exports (CSV, one company per file, one company per row, or one row per company per
   date; for example every S&P 100 constituent with CDS quotes), all read automatically from
   `data/licensed/` (the same company in several files is combined into one history); a quote
-  date; mean or median as the average; and up to 10 companies to compare individually, found by
-  ticker or company name.
+  date; mean or median as the average; a searchable main company; and up to 9 optional peer
+  companies. The main company and peer selection are retained when switching modes in the same
+  session.
 - **Outputs:** 5Y survival probability and 10Y cumulative default probability (bootstrap);
   Nelson-Siegel fit RMSE in bp; curve shape (upward, inverted, flat); charts of the hazard rate
   λ(t) (bootstrap staircase, Nelson-Siegel curve, credit-triangle points) and survival Q(t);

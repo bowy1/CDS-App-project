@@ -15,7 +15,35 @@ import streamlit as st
 import cds_data as cd
 import cds_model as m
 
-st.set_page_config(page_title="CDS Hazard Rate Bootstrapper", page_icon="📉", layout="wide")
+st.set_page_config(page_title="CDS Hazard Rate Bootstrapper", page_icon="📉", layout="wide",
+                   initial_sidebar_state="expanded")
+st.markdown(
+    """
+    <style>
+    [data-testid="stSidebar"] {
+        position: sticky !important;
+        top: 0;
+        height: 100vh !important;
+        max-height: 100vh;
+        align-self: flex-start;
+        overflow-y: auto;
+    }
+    [data-testid="stSidebar"][data-collapsed="true"] {
+        min-width: 200px !important;
+        width: 200px !important;
+        max-width: 200px !important;
+        transform: translateX(0) !important;
+    }
+    [data-testid="stSidebarCollapseButton"] {
+        display: none !important;
+    }
+    [data-testid="stExpandSidebarButton"] {
+        display: none !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 # Series colours: blue = piecewise bootstrap / highlighted company, orange = Nelson-Siegel,
 # gray = credit triangle / other companies.
@@ -72,6 +100,14 @@ def _load_preset(name: str) -> None:
         st.session_state[f"s{T}"] = float(s)
 
 
+def _remember_main_company() -> None:
+    st.session_state["main_company_selection"] = st.session_state["main_company_input"]
+
+
+def _remember_peer_companies() -> None:
+    st.session_state["peer_company_selection"] = list(st.session_state["peer_companies_input"])
+
+
 def _layout(fig: go.Figure, ytitle: str, ytick: str, height: int = 360) -> go.Figure:
     fig.update_layout(
         height=height, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
@@ -84,7 +120,17 @@ def _layout(fig: go.Figure, ytitle: str, ytick: str, height: int = 360) -> go.Fi
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    mode = st.radio("Mode", MODES, horizontal=False)
+    with st.container(border=True):
+        mode = st.segmented_control(
+            "Choose mode",
+            MODES,
+            default=MODES[0],
+            required=True,
+            format_func=lambda value: "Compare" if value == MODES[1] else value,
+            help="Compare companies across the peer universe.",
+            width="stretch",
+            key="mode",
+        )
     st.divider()
 
     curves, labels = [], []
@@ -145,16 +191,44 @@ with st.sidebar:
                  "own quote date; with the second, every curve uses the slider's r.",
         ).startswith(f"{RATE_TENOR}Y")
 
-        st.header("Companies to compare")
         names = {lab: c.entity for lab, c in zip(labels, curves)}
-        comps = st.multiselect(f"Pick up to {cd.MAX_COMPS}", labels,
-                               default=labels[: min(5, len(labels))],
-                               max_selections=cd.MAX_COMPS,
-                               format_func=lambda lab: f"{lab} · {names[lab]}"
-                               if names[lab] and names[lab] != lab else lab,
-                               placeholder="Type a ticker or company name",
-                               help="Search by ticker (e.g. ORCL) or name (e.g. Oracle). Click "
-                                    "× on a company to remove it.")
+        if labels:
+            saved_main = st.session_state.get("main_company_selection")
+            if saved_main not in labels:
+                saved_main = labels[0]
+            st.session_state["main_company_input"] = saved_main
+            main_company = st.selectbox(
+                "Main company",
+                labels,
+                format_func=lambda lab: f"{lab} · {names[lab]}"
+                if names[lab] and names[lab] != lab else lab,
+                key="main_company_input",
+                on_change=_remember_main_company,
+                help="Search by ticker or company name. This company is included automatically.",
+            )
+            st.session_state["main_company_selection"] = main_company
+
+            peer_options = [lab for lab in labels if lab != main_company]
+            saved_peers = st.session_state.get("peer_company_selection")
+            if saved_peers is None:
+                saved_peers = peer_options[:min(4, cd.MAX_COMPS - 1)]
+            saved_peers = [lab for lab in saved_peers if lab in peer_options]
+            st.session_state["peer_companies_input"] = saved_peers[:cd.MAX_COMPS - 1]
+            comps = st.multiselect(
+                f"Optional peer companies (up to {cd.MAX_COMPS - 1})",
+                peer_options,
+                max_selections=cd.MAX_COMPS - 1,
+                format_func=lambda lab: f"{lab} · {names[lab]}"
+                if names[lab] and names[lab] != lab else lab,
+                key="peer_companies_input",
+                on_change=_remember_peer_companies,
+                placeholder="Type a ticker or company name",
+                help="The main company is included automatically. Your peer selection is kept "
+                "when you switch modes in this session.",
+            )
+            st.session_state["peer_company_selection"] = list(comps)
+        else:
+            main_company, comps = None, []
 
     st.divider()
     R = st.slider("Recovery rate R (%)", 0, 80, 40, 1,
@@ -464,7 +538,8 @@ def rate_sentence(rate_of: dict, src: dict) -> str:
             f"({'; '.join(parts)}). Assumption: one rate for all maturities.")
 
 
-def render_compare(curves: list, labels: list) -> None:
+def render_compare(curves: list, labels: list, main_company: str | None,
+                   comps: list[str]) -> None:
     """The universe (e.g. S&P 100) vs. up to MAX_COMPS individual companies."""
     items, skipped, src = [], [], {}
     for c, label in zip(curves, labels):
@@ -503,7 +578,7 @@ def render_compare(curves: list, labels: list) -> None:
     bname = f"{uname} {stat}"
     bench = m.benchmark_row(table, stat)
     rows = table.set_index("Company")
-    picked = [c for c in comps if c in rows.index]
+    picked = [c for c in dict.fromkeys([main_company, *comps]) if c in rows.index]
     n = len(table)
 
     dates = sorted({d for _, d in src.values()})
@@ -527,9 +602,7 @@ def render_compare(curves: list, labels: list) -> None:
             f"- **{lab}**: {c.entity} ({c.ticker or 'no ticker'}) · {c.contract} · "
             f"{c.quote_type} · {d:%Y-%m-%d} · `{c.file_name}`" for lab, (c, d) in src.items()))
 
-    focus = st.selectbox("Focus company", picked,
-                         help="Shown in blue on the charts, with full detail at the bottom.") \
-        if picked else None
+    focus = main_company if main_company in picked else None
 
     # ---- KPIs: focus vs benchmark
     if focus:
@@ -739,7 +812,7 @@ if mode == MODES[0]:
                 icon="ℹ️")
     render_detail(spreads, key="single")
 elif curves:
-    render_compare(curves, labels)
+    render_compare(curves, labels, main_company, comps)
 else:
     st.info("No market data found. This mode reads the Capital IQ CDS exports saved in "
             "`data/licensed/`, and none could be read. Use *Single curve* to try the model "
