@@ -11,7 +11,8 @@ compares an exact piecewise-constant bootstrap with a smooth Nelson-Siegel curve
 
 ## Inputs and outputs
 - **Inputs:** CDS spreads in bp for 1, 3, 5, 7 and 10 years (typed in, or one of three hypothetical
-  presets); recovery rate R (0-80%, default 40%); flat continuously compounded risk-free rate r
+  presets); a parallel spread shift and recovery-rate assumption for a hypothetical what-if case;
+  recovery rate R (0-80%, default 40%); flat continuously compounded risk-free rate r
   (0-8%, default 4%). In **Compare companies vs. universe** mode: a peer universe of Capital IQ
   Pro CDS exports (CSV, one company per file, one company per row, or one row per company per
   date; for example every S&P 100 constituent with CDS quotes), all read automatically from
@@ -29,7 +30,11 @@ compares an exact piecewise-constant bootstrap with a smooth Nelson-Siegel curve
   compared companies highlighted; for any metric, a bar chart of the compared companies against
   the average and the distribution across the whole universe; a comparison table with mean and
   median rows (CSV download, plus all companies); and the full single-curve detail for the focus
-  company.
+  company. Single-curve mode also shows spread-only, recovery-only and combined what-if cases
+  against the current baseline, including changes in 5Y/10Y default probability and overlay
+  charts of spread, bootstrapped hazard and survival curves.
+- Compare mode's data-quality summary lists source files, quote dates and terms, incomplete tenors
+  and history dates, parsing errors, merge conflicts, model exclusions, and Treasury-rate fallbacks.
 
 ## Data
 The three preset curves in `cds_model.PRESETS` are **hypothetical scenarios** chosen to illustrate
@@ -85,6 +90,11 @@ still needs to add its textbook citation for CDS valuation and hazard rates.
   Each quarter's integral of
   λ uses Simpson's rule.
 - **Credit triangle:** λ ≈ S/(1 − R), a rough average hazard rate used as a cross-check.
+- **Scenario comparison and sensitivity:** the user-specified parallel spread shift is added in bp
+  to every quoted tenor. The app separately shows that spread-only case, a recovery-only case,
+  and their combination against the current baseline. Each case is re-bootstrapped at the same
+  flat risk-free rate; probability changes are reported in percentage points. All what-if cases
+  are hypothetical, not observed market data.
 - **Comparison metrics** (per company, from its bootstrap): average λ to T = −ln Q(T)/T;
   5Y and 10Y survival and default probability; 5Y expected loss = (1 − R) × PD(5Y), per 1 of
   notional, undiscounted; 5Y RPV01 = the premium leg per 1 of spread (risky annuity, in years;
@@ -134,10 +144,15 @@ Independent checks include hand algebra, identities, dated data facts, and alter
     and t → ∞; Simpson's rule is exact for a constant λ; higher recovery gives higher λ; a steep
     inversion is floored at 0 and flagged; zero spreads give λ = 0; negative, missing or
     unreachable spreads and R outside [0, 1) raise errors.
+    A direction check also confirms that widening every spread while holding recovery and rates
+    fixed lowers 5Y and 10Y survival.
 - `tests/test_data.py`: the Capital IQ file reader and the comparison table.
   - **The data itself:** parsed header fields, dates, tenors (3M = 0.25 years) and spreads equal
     the synthetic fixture file's contents; blank cells, missing tenors, unknown dates, wrong date
     formats, text or negative spreads and non-CDS files give clear errors.
+  - Missing model-tenor reporting identifies the fixture's blank 7Y quote without changing how
+    valid spread curves are selected; existing tests check that merges report conflicting quotes
+    and that Treasury data uses only permitted dates.
   - **Regression chain (team targets, not independently traceable):** the fixture's 11/19 and
     8/19 columns equal the Investment-grade and Distressed presets, so file → parser → bootstrap
     reproduces the supplied 5Y survival targets (0.9107, 0.5414).
@@ -176,8 +191,11 @@ Independent checks include hand algebra, identities, dated data facts, and alter
 - Combining files (`tests/test_data.py`): dates from two files are joined; NYSE:KO and KO are
   the same company; a missing tenor is filled from the other file; a disagreement over 0.01 bp
   keeps the first file and is reported.
-- `tests/test_app.py`: Streamlit AppTest verifies company and peer selections persist across modes
-  and that unverified quote terms produce an on-screen warning.
+- `tests/test_app.py`: Streamlit AppTest verifies company and peer selections persist across modes,
+  unverified quote terms produce an on-screen warning, the data-quality summary exposes source and
+  quote details, scenario controls update results, and zero shocks reproduce the baseline outputs.
+  Rendered chart specs are checked for distinct line/marker cues and at least 3:1 contrast for
+  meaningful chart strokes against white (WCAG 2.2, SC 1.4.11).
 - `tests/test_licensed_data.py`: runs only where `data/licensed/capiq_ai-capex-cds_2026-11-19.csv`
   exists. For all 10 companies, our bootstrapped λ, Q(1-10Y) and 5Y/10Y
   default probabilities match the file's own results block within its 6-decimal rounding (1e-6),
@@ -188,7 +206,9 @@ Independent checks include hand algebra, identities, dated data facts, and alter
     behavior, not correctness. No test compares against observed market prices or a commercial CDS
     pricer; the missing prototype prevents tracing the team-supplied targets.
 
-The agent skill in `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
+The GitHub Actions workflow in `.github/workflows/tests.yml` runs `pytest -q` on every push and
+pull request. The agent skill in `.agents/skills/check-the-numbers/` tells coding agents how to add
+checks like these.
 
 ## How to run
 In a GitHub Codespace, or in VS Code on your laptop (first follow

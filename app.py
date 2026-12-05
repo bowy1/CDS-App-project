@@ -46,8 +46,13 @@ st.markdown(
 )
 
 # Series colours: blue = piecewise bootstrap / highlighted company, orange = Nelson-Siegel,
-# gray = credit triangle / other companies.
-C_PW, C_NS, C_TRI = "#3b82f6", "#f97316", "#9ca3af"
+# gray = credit triangle / other companies, purple = hypothetical what-if curve.
+C_PW, C_NS, C_TRI, C_SCEN = "#1d4ed8", "#c2410c", "#374151", "#6d28d9"
+PEER_LINE_DASHES = ("dot", "dash", "dashdot", "longdash", "longdashdot")
+PEER_MARKERS = (
+    "square", "diamond", "triangle-up", "cross", "x", "star", "hexagon", "pentagon",
+    "circle-open", "square-open", "diamond-open", "triangle-down",
+)
 DEFAULT_PRESET = "Investment grade"
 LICENSED_DIR = Path(__file__).parent / "data" / "licensed"
 DATA_DIR = Path(__file__).parent / "data"
@@ -133,6 +138,7 @@ with st.sidebar:
 
     curves, labels = [], []
     quote_warnings = []
+    source_files, source_errors, merge_notes, treasury_error = [], [], [], ""
     tsy, tsy_file, use_tsy = None, "", False  # Treasury rates: compare mode only
     if mode == MODES[0]:
         if "s1" not in st.session_state:
@@ -153,6 +159,7 @@ with st.sidebar:
         # combined into one curve with all its quote dates (cds_data.merge_curves).
         local = sorted(LICENSED_DIR.glob("*.csv")) if LICENSED_DIR.exists() else []
         sources = [(p.name, p.read_bytes()) for p in local]
+        source_files = [name for name, _ in sources]
         parsed, parsed_by_file = [], {}
         for name, data in sources:
             try:
@@ -160,6 +167,7 @@ with st.sidebar:
                 parsed.extend(file_curves)
                 parsed_by_file[name] = file_curves
             except ValueError as err:
+                source_errors.append(f"{name}: {err}")
                 st.warning(f"Skipped a data file: {err}")
         quote_warnings = cd.quote_metadata_warnings(parsed_by_file)
         universe, merge_notes = cd.merge_curves(parsed)
@@ -182,6 +190,7 @@ with st.sidebar:
                                    "company in the universe. The median is less affected by "
                                    "a few distressed names.").lower()
         tsy, tsy_file, tsy_err = load_treasury()
+        treasury_error = tsy_err
         if tsy_err:
             st.warning(f"Treasury file not used: {tsy_err}")
         use_tsy = tsy is not None and st.radio(
@@ -255,7 +264,8 @@ def rate_on(d) -> tuple:
 
 
 # ---------------------------------------------------------------- single-curve detail
-def render_detail(spreads: list, key: str, r_used: float | None = None) -> None:
+def render_detail(spreads: list, key: str, r_used: float | None = None,
+                  include_scenarios: bool = False) -> None:
     """KPIs, charts and table for one spread curve (bp); r_used overrides the sidebar's r."""
     rr = r if r_used is None else r_used
     try:
@@ -310,7 +320,7 @@ def render_detail(spreads: list, key: str, r_used: float | None = None) -> None:
         go.Scatter(x=step_x, y=step_y, mode="lines", line_shape="hv", name="Piecewise bootstrap",
                    line=dict(color=C_PW, width=2.5), hovertemplate="%{y:.2%}"),
         go.Scatter(x=fine, y=m.nelson_siegel_hazard(fine, *ns), mode="lines",
-                   name="Nelson-Siegel", line=dict(color=C_NS, width=2.5),
+                   name="Nelson-Siegel", line=dict(color=C_NS, width=2.5, dash="dash"),
                    hovertemplate="%{y:.2%}"),
         go.Scatter(x=list(m.MATURITIES), y=df["Triangle λ"], mode="markers",
                    name="Credit triangle S/(1−R)",
@@ -355,10 +365,151 @@ def render_detail(spreads: list, key: str, r_used: float | None = None) -> None:
     csv = df.rename(columns={c: f"{c} (decimal)" for c in pct_cols}).to_csv(index=False)
     st.download_button("Download table (CSV)", csv, file_name=f"cds_hazard_{key}.csv",
                        mime="text/csv", key=f"{key}_dl", help=DL_HELP)
+    if include_scenarios:
+        render_scenario_analysis(spreads, boot)
+
+
+def render_scenario_analysis(spreads: list, base_boot: m.BootstrapResult) -> None:
+    """Compare spreads in bp and annual-decimal R/r using model times in years."""
+    st.divider()
+    st.header("Scenario comparison and sensitivity")
+    st.caption(
+        "The current input curve is the baseline. Every what-if case is hypothetical, not an "
+        "observed market quote; a parallel shift adds the same basis-point change at each tenor."
+    )
+    left, right = st.columns(2)
+    with left:
+        scenario_label = st.text_input(
+            "What-if case label", value="What-if scenario", key="what_if_label"
+        ).strip() or "What-if scenario"
+        spread_shift = st.number_input(
+            "Parallel spread shift (bp)", min_value=-float(min(spreads)),
+            max_value=20_000.0, value=50.0, step=25.0, key="what_if_spread_shift",
+            help="The same change is added to the 1Y, 3Y, 5Y, 7Y and 10Y spreads.",
+        )
+    with right:
+        base_recovery_pct = int(round(R * 100))
+        scenario_recovery_default = (
+            base_recovery_pct + 10 if base_recovery_pct <= 70 else base_recovery_pct - 10
+        )
+        scenario_R = st.slider(
+            "What-if recovery rate (%)", 0, 80, scenario_recovery_default, 1,
+            key="what_if_recovery",
+            help="Recovery is the assumed share of notional recovered after default.",
+        ) / 100
+
+    base_metrics = m.curve_metrics(spreads, R, r)
+    cases = [
+        ("Baseline", 0.0, R),
+        ("Spread change only", spread_shift, R),
+        ("Recovery change only", 0.0, scenario_R),
+        (scenario_label, spread_shift, scenario_R),
+    ]
+    rows = []
+    for label, shift, recovery in cases:
+        case_spreads = np.asarray(spreads, dtype=float) + shift
+        try:
+            metrics = m.curve_metrics(case_spreads, recovery, r)
+        except ValueError as err:
+            st.error(f"Cannot fit the {label} case: {err}")
+            return
+        rows.append({
+            "Case": label,
+            "Parallel spread shift (bp)": shift,
+            "Recovery rate (%)": recovery * 100,
+            "5Y default probability (%)": metrics["5Y default prob."] * 100,
+            "Change in 5Y default probability (pp)": (
+                metrics["5Y default prob."] - base_metrics["5Y default prob."]
+            ) * 100,
+            "10Y default probability (%)": metrics["10Y default prob."] * 100,
+            "Change in 10Y default probability (pp)": (
+                metrics["10Y default prob."] - base_metrics["10Y default prob."]
+            ) * 100,
+            "5Y RPV01 (years)": metrics["5Y RPV01 (years)"],
+        })
+
+    st.subheader("One-way sensitivity")
+    st.write(
+        "The two middle rows change one input at a time; the final row combines both changes. "
+        "Probability changes are percentage points (pp) versus the baseline."
+    )
+    sensitivity = pd.DataFrame(rows)
+    columns = {
+        "Parallel spread shift (bp)": st.column_config.NumberColumn(
+            "Parallel spread shift (bp)", format="%.1f"
+        ),
+        "Recovery rate (%)": st.column_config.NumberColumn("Recovery rate (%)", format="%.1f"),
+        "5Y default probability (%)": st.column_config.NumberColumn(
+            "5Y default probability (%)", format="%.2f"
+        ),
+        "Change in 5Y default probability (pp)": st.column_config.NumberColumn(
+            "Change in 5Y default probability (pp)", format="%+.2f"
+        ),
+        "10Y default probability (%)": st.column_config.NumberColumn(
+            "10Y default probability (%)", format="%.2f"
+        ),
+        "Change in 10Y default probability (pp)": st.column_config.NumberColumn(
+            "Change in 10Y default probability (pp)", format="%+.2f"
+        ),
+        "5Y RPV01 (years)": st.column_config.NumberColumn("5Y RPV01 (years)", format="%.3f"),
+    }
+    st.dataframe(sensitivity, hide_index=True, column_config=columns)
+
+    scenario_spreads = np.asarray(spreads, dtype=float) + spread_shift
+    try:
+        scenario_boot = m.bootstrap(scenario_spreads, scenario_R, r)
+    except ValueError as err:
+        st.error(f"Cannot fit the {scenario_label} curve: {err}")
+        return
+
+    base_Q, scenario_Q = m.survival_path(base_boot.hq), m.survival_path(scenario_boot.hq)
+    t_grid = m.DT * np.arange(len(base_Q))
+    step_x = [0, *m.MATURITIES]
+    fig_s = go.Figure([
+        go.Scatter(x=m.MATURITIES, y=spreads, mode="lines+markers", name="Baseline",
+                   line=dict(color=C_PW, width=2.5), marker=dict(symbol="circle", size=7)),
+        go.Scatter(x=m.MATURITIES, y=scenario_spreads, mode="lines+markers",
+                   name=f"{scenario_label} (hypothetical)",
+                   line=dict(color=C_SCEN, width=2.5, dash="dash"),
+                   marker=dict(symbol="diamond", size=8)),
+    ])
+    _layout(fig_s, "CDS spread (bp)", ",.0f")
+    fig_h = go.Figure([
+        go.Scatter(x=step_x, y=[*base_boot.lambdas, base_boot.lambdas[-1]], mode="lines+markers",
+                   line_shape="hv", name="Baseline", line=dict(color=C_PW, width=2.5),
+                   marker=dict(symbol="circle", size=6)),
+        go.Scatter(x=step_x, y=[*scenario_boot.lambdas, scenario_boot.lambdas[-1]],
+                   mode="lines+markers", line_shape="hv", name=f"{scenario_label} (hypothetical)",
+                   line=dict(color=C_SCEN, width=2.5, dash="dash"),
+                   marker=dict(symbol="diamond", size=7)),
+    ])
+    _layout(fig_h, "Hazard rate λ (per year)", ".1%").update_yaxes(rangemode="tozero")
+    fig_q = go.Figure([
+        go.Scatter(x=t_grid, y=base_Q, mode="lines", name="Baseline",
+                   line=dict(color=C_PW, width=2.5)),
+        go.Scatter(x=t_grid, y=scenario_Q, mode="lines",
+                   name=f"{scenario_label} (hypothetical)",
+                   line=dict(color=C_SCEN, width=2.5, dash="dash")),
+    ])
+    _layout(fig_q, "Survival probability Q(t)", ".0%")
+
+    spread_tab, hazard_tab, survival_tab = st.tabs(
+        ["Spread curves", "Hazard rates", "Survival probabilities"]
+    )
+    with spread_tab:
+        st.plotly_chart(fig_s, config={"displayModeBar": False}, key="scenario_spreads")
+    with hazard_tab:
+        st.plotly_chart(fig_h, config={"displayModeBar": False}, key="scenario_haz")
+    with survival_tab:
+        st.plotly_chart(fig_q, config={"displayModeBar": False}, key="scenario_surv")
+    st.caption(
+        "Solid blue is the baseline; dashed purple is the hypothetical case. The spread and hazard "
+        "charts also distinguish them with circle versus diamond markers, so color is not the only cue."
+    )
 
 
 # ---------------------------------------------------------------- comparison
-C_COMP, C_UNIV = "#6b7280", "#d1d5db"  # other compared companies; rest of the universe
+C_COMP, C_UNIV = "#1f2937", "#374151"  # other compared companies; rest of the universe
 
 
 def _fmt(metric: str, v: float) -> str:
@@ -460,12 +611,23 @@ def render_history(src: dict, picked: list, focus) -> None:
 
     # ---- chart
     fig = go.Figure()
-    for label in [p for p in hist if p != focus] + ([focus] if focus in hist else []):
+    history_labels = [p for p in hist if p != focus] + ([focus] if focus in hist else [])
+    peer_index = 0
+    for label in history_labels:
         h, hi = hist[label][met], label == focus
         color = C_PW if hi else C_COMP
+        if hi:
+            dash, marker = "solid", "circle"
+        else:
+            dash = PEER_LINE_DASHES[peer_index % len(PEER_LINE_DASHES)]
+            marker = PEER_MARKERS[peer_index % len(PEER_MARKERS)]
+            peer_index += 1
         fig.add_scatter(x=h.index, y=h.to_numpy(), mode="lines", name=label,
-                        line=dict(color=color, width=3 if hi else 1.8),
+                        line=dict(color=color, width=3 if hi else 1.8, dash=dash),
                         hovertemplate=f"{label}, %{{x|%Y-%m-%d}}: %{{y:.2%}}<extra></extra>")
+        fig.add_scatter(x=[h.index[-1]], y=[h.iloc[-1]], mode="markers", name=label,
+                        showlegend=False, marker=dict(color=color, size=9, symbol=marker),
+                        hovertemplate=f"{label}, latest: %{{y:.2%}}<extra></extra>")
         fig.add_annotation(x=h.index[-1], y=h.iloc[-1], text=label, showarrow=False,
                            xanchor="left", xshift=4, font=dict(size=11, color=color))
     fig.update_layout(height=420, margin=dict(l=10, r=40, t=10, b=10), hovermode="closest",
@@ -473,6 +635,10 @@ def render_history(src: dict, picked: list, focus) -> None:
                       yaxis=dict(title=f"{HORIZON_LABEL[met]} default probability",
                                  tickformat=".1%", rangemode="tozero"))
     st.plotly_chart(fig, config={"displayModeBar": False}, key="hist_chart")
+    st.caption(
+        "The focus company is solid with a circle at its latest quote; other selected companies "
+        "use distinct line styles and latest-quote marker shapes. Names label each series."
+    )
 
     # ---- table: LTM and 3 years back for every compared company
     rows, export = {}, {}
@@ -550,11 +716,90 @@ def rate_sentence(rate_of: dict, src: dict) -> str:
             f"({'; '.join(parts)}). Assumption: one rate for all maturities.")
 
 
+def render_data_quality_summary(source_files: list, source_errors: list, merge_notes: list,
+                                quote_warnings: list, quote_rows: list, missing_quotes: list,
+                                model_exclusions: dict, treasury_error: str,
+                                modeled_count: int) -> None:
+    """Show quote dates, spreads in bp, risk-free rates in percent, gaps and fallbacks."""
+    parsed_files = len(source_files) - len(source_errors)
+    date_fallbacks = sum(row["Quote date status"].startswith("Fallback") for row in quote_rows)
+    rate_fallbacks = sum(row["Risk-free rate used"].startswith("Fallback") for row in quote_rows)
+    history_rate_fallbacks = sum(row["Historical rate fallback count"] for row in quote_rows)
+
+    st.subheader("Data-quality summary")
+    summary = st.columns(6)
+    summary[0].metric("Files parsed", f"{parsed_files}/{len(source_files)}")
+    summary[1].metric("Curves modeled", modeled_count)
+    summary[2].metric("Missing quote curves", len(missing_quotes))
+    summary[3].metric("Older quote fallbacks", date_fallbacks)
+    summary[4].metric("Quote-date rate fallbacks", rate_fallbacks)
+    summary[5].metric("File conflicts", len(merge_notes))
+    if history_rate_fallbacks:
+        st.caption(
+            f"{history_rate_fallbacks} historical company-date(s) also use the flat sidebar rate "
+            "because no nearby Treasury yield is available; see the per-company details."
+        )
+
+    with st.expander("Source files, quote dates, terms and rates"):
+        st.write("Files scanned: " + (", ".join(source_files) if source_files else "none"))
+        if quote_rows:
+            st.dataframe(pd.DataFrame(quote_rows), hide_index=True)
+        else:
+            st.info("No company curves with a usable quote date were available.")
+
+    issues = []
+    issues.extend(f"Could not parse source file: {item}" for item in source_errors)
+    issues.extend(f"Quote convention: {item}" for item in quote_warnings)
+    issues.extend(f"Merge conflict: {item}" for item in merge_notes)
+    issues.extend(f"Missing quote: {item}" for item in missing_quotes)
+    issues.extend(f"Model exclusion: {label}: {reason}"
+                  for label, reason in model_exclusions.items())
+    issues.extend(
+        f"{row['Company']}: newest quote is missing {row['Newest-date missing tenors']}"
+        for row in quote_rows if row["Newest-date missing tenors"] != "None"
+    )
+    rate_gaps = [
+        row["Company"] for row in quote_rows
+        if row["Risk-free rate used"].startswith("Fallback")
+    ]
+    if rate_gaps:
+        issues.append("Quote-date Treasury fallback to the sidebar rate: " + ", ".join(rate_gaps))
+    history_gap_companies = [
+        row["Company"] for row in quote_rows if row["Incomplete history dates"] != "None"
+    ]
+    if history_gap_companies:
+        issues.append(
+            "Incomplete historical quotes for " + ", ".join(history_gap_companies)
+            + "; exact dates are in the source table."
+        )
+    if history_rate_fallbacks:
+        issues.append(
+            f"{history_rate_fallbacks} historical company-date(s) use the sidebar rate; "
+            "exact dates are in the source table."
+        )
+    if treasury_error:
+        issues.append(f"Treasury file issue: {treasury_error}")
+    with st.expander(f"Data gaps, conflicts and exclusions ({len(issues)})",
+                     expanded=bool(issues)):
+        if issues:
+            st.markdown("\n".join(f"- {item}" for item in issues))
+        else:
+            st.info(
+                "No parsing errors, quote gaps, conflicts, rate fallbacks or model exclusions "
+                "were reported."
+            )
+
+
 def render_compare(curves: list, labels: list, main_company: str | None,
-                   comps: list[str], quote_warnings: list[str]) -> None:
+                   comps: list[str], quote_warnings: list[str], source_files: list,
+                   source_errors: list, merge_notes: list, treasury_error: str) -> None:
     """The universe (e.g. S&P 100) vs. up to MAX_COMPS individual companies."""
-    items, skipped, src = [], [], {}
+    items, skipped, src, newest_missing = [], [], {}, {}
     for c, label in zip(curves, labels):
+        latest_date = c.dates[0]
+        missing_latest = c.missing_model_tenors(latest_date)
+        if missing_latest:
+            newest_missing[label] = ", ".join(f"{T:g}Y" for T in missing_latest)
         if date_choice == "Latest in each file":
             # newest date with all five tenors; a blank newest row falls back to an older date
             d = c.latest_complete_date() or c.dates[0]
@@ -568,6 +813,9 @@ def render_compare(curves: list, labels: list, main_company: str | None,
     if not items:
         st.info("No usable curves. Each company needs 1Y, 3Y, 5Y, 7Y and 10Y spreads on the "
                 "chosen date.")
+        render_data_quality_summary(
+            source_files, source_errors, merge_notes, quote_warnings, [], skipped, {}, treasury_error, 0
+        )
         return
     try:
         rate_of = {label: rate_on(d) for label, (_, d) in src.items()}  # (r, yield % or None)
@@ -575,7 +823,11 @@ def render_compare(curves: list, labels: list, main_company: str | None,
                                         tuple((k, v[0]) for k, v in rate_of.items()))
     except ValueError as err:
         st.error(f"Cannot fit these inputs: {err}")
+        render_data_quality_summary(
+            source_files, source_errors, merge_notes, quote_warnings, [], skipped, {}, treasury_error, 0
+        )
         return
+    candidate_src = dict(src)
     if unfit:
         st.warning(
             f"Left out at R = {R:.0%} because no hazard rate reproduces their "
@@ -610,19 +862,57 @@ def render_compare(curves: list, labels: list, main_company: str | None,
             "spreads, rankings and universe statistics non-comparable. The model treats all "
             "inputs as par spreads; verify the source fields before relying on these results."
         )
-    older = [f"{lab} ({d:%Y-%m-%d})" for lab, (c, d) in src.items() if d < c.dates[0]]
+    older = (
+        [f"{lab} ({d:%Y-%m-%d})" for lab, (c, d) in src.items() if d < c.dates[0]]
+        if date_choice == "Latest in each file" else []
+    )
     if older:
         st.caption("No full 1–10Y curve on the newest date, so the latest complete quote is used "
                    f"instead: {', '.join(older)}.")
-    if skipped:
-        with st.expander(f"{len(skipped)} companies left out (missing quotes)"):
-            st.markdown("\n".join(f"- {s}" for s in skipped))
-    with st.expander(f"Data sources ({n} companies)"):
-        st.markdown("\n".join(
-            f"- **{lab}**: {c.entity} ({c.ticker or 'no ticker'}) · "
-            f"{c.contract or 'contract not stated in source'} · "
-            f"{c.quote_type or 'quote type not stated in source'} · {d:%Y-%m-%d} · "
-            f"`{c.file_name}`" for lab, (c, d) in src.items()))
+
+    quote_rows = []
+    for label, (c, d) in candidate_src.items():
+        rate, yield_pct = rate_of[label]
+        if use_tsy and yield_pct is None:
+            rate_status = f"Fallback to flat r = {r:.2%}"
+        elif use_tsy:
+            rate_status = f"FRED DGS{RATE_TENOR} {yield_pct:.2f}% -> r = {rate:.2%}"
+        else:
+            rate_status = f"Flat sidebar r = {r:.2%} (assumption)"
+        history, history_skipped = c.model_history(until=d)
+        if use_tsy:
+            history_rate_gaps = [
+                hist_date for hist_date in history
+                if cd.treasury_yield_on(tsy, hist_date, RATE_TENOR) is None
+            ]
+        else:
+            history_rate_gaps = []
+        quote_rows.append({
+            "Company": label,
+            "Source file(s)": c.file_name,
+            "Quote date used": d.strftime("%Y-%m-%d"),
+            "Quote date status": (
+                f"Fallback from incomplete {c.dates[0]:%Y-%m-%d}"
+                if date_choice == "Latest in each file" and d < c.dates[0]
+                else "Selected historical quote" if d < c.dates[0] else "Newest quote"
+            ),
+            "Newest-date missing tenors": newest_missing.get(label, "None"),
+            "Contract / quote type": (
+                f"{c.contract or 'Not stated'} / {c.quote_type or 'Not stated'}"
+            ),
+            "Risk-free rate used": rate_status,
+            "Incomplete history dates": (
+                ", ".join(f"{hist_date:%Y-%m-%d}" for hist_date in history_skipped) or "None"
+            ),
+            "Historical rate fallback dates": (
+                ", ".join(f"{hist_date:%Y-%m-%d}" for hist_date in history_rate_gaps) or "None"
+            ),
+            "Historical rate fallback count": len(history_rate_gaps),
+        })
+    render_data_quality_summary(
+        source_files, source_errors, merge_notes, quote_warnings, quote_rows,
+        skipped, unfit, treasury_error, n,
+    )
 
     focus = main_company if main_company in picked else None
 
@@ -678,23 +968,35 @@ def render_compare(curves: list, labels: list, main_company: str | None,
                       hovertemplate=f"{bname}: %{{y:.2%}}<extra></extra>")
     fig_q.add_scatter(x=t_grid, y=b_Q, mode="lines", line=dict(color=C_NS, width=3, dash="dash"),
                       name=bname, hovertemplate=f"{bname}: %{{y:.2%}}<extra></extra>")
-    for label in [p for p in picked if p != focus] + ([focus] if focus else []):
+    compared_labels = [p for p in picked if p != focus] + ([focus] if focus else [])
+    peer_index = 0
+    for label in compared_labels:
         i = table.index[table["Company"] == label][0]
         hi = label == focus
         lams = rows.loc[label, lam_cols].to_numpy(float)
-        kw = dict(mode="lines", line=dict(color=C_PW if hi else C_COMP, width=3 if hi else 1.8),
-                  name=label if hi else "Other compared companies",
-                  legendgroup=label if hi else "c", showlegend=hi,
+        if hi:
+            dash, marker = "solid", "circle"
+        else:
+            dash = PEER_LINE_DASHES[peer_index % len(PEER_LINE_DASHES)]
+            marker = PEER_MARKERS[peer_index % len(PEER_MARKERS)]
+            peer_index += 1
+        color, width = (C_PW, 3) if hi else (C_COMP, 2.2)
+        kw = dict(line=dict(color=color, width=width, dash=dash), name=label,
+                  legendgroup=label, showlegend=True,
                   hovertemplate=f"{label}: %{{y:.2%}}<extra></extra>")
-        fig_h.add_scatter(x=step_x, y=[*lams, lams[-1]], line_shape="hv", **kw)
-        fig_q.add_scatter(x=t_grid, y=Qs[i], **kw)
+        fig_h.add_scatter(
+            x=step_x, y=[*lams, lams[-1]], mode="lines+markers", line_shape="hv",
+            marker=dict(color=color, size=7, symbol=marker), **kw,
+        )
+        fig_q.add_scatter(x=t_grid, y=Qs[i], mode="lines", **kw)
+        fig_q.add_scatter(
+            x=[10], y=[Qs[i][-1]], mode="markers", showlegend=False,
+            marker=dict(color=color, size=9, symbol=marker),
+            hovertemplate=f"{label} at 10Y: %{{y:.2%}}<extra></extra>",
+        )
         for fig, y in ((fig_h, lams[-1]), (fig_q, Qs[i][-1])):
             fig.add_annotation(x=10, y=y, text=label, showarrow=False, xanchor="left",
-                               xshift=4, font=dict(size=11, color=C_PW if hi else C_COMP))
-    if len(picked) > 1:
-        for fig in (fig_h, fig_q):
-            fig.add_scatter(x=[None], y=[None], mode="lines", line=dict(color=C_COMP, width=1.8),
-                            name="Other compared companies")
+                               xshift=4, font=dict(size=11, color=color))
     for fig, yt, tick in ((fig_h, "Bootstrapped hazard rate λ (per year)", ".1%"),
                           (fig_q, "Survival probability Q(t)", ".0%")):
         _layout(fig, yt, tick, height=420)
@@ -708,9 +1010,11 @@ def render_compare(curves: list, labels: list, main_company: str | None,
     with c2:
         st.subheader("Survival probability Q(t)")
         st.plotly_chart(fig_q, config={"displayModeBar": False}, key="cmp_surv")
-    st.caption(f"Piecewise-constant bootstrap for every company. Dashed orange: the {stat} hazard "
-               f"rate on each interval, and the {stat} survival probability at each date, across "
-               f"all {n} companies. Hover over a line to identify the company.")
+    st.caption(
+        f"Piecewise-constant bootstrap. Dashed orange is the {stat} benchmark; selected companies "
+        "are named in the legend and use distinct line styles and marker shapes. The remaining "
+        f"{uname} curves are gray. Hover over a line to identify it."
+    )
 
     render_history(src, picked, focus)
 
@@ -723,8 +1027,9 @@ def render_compare(curves: list, labels: list, main_company: str | None,
     with c1:
         if picked:
             sub = rows.loc[picked, metric].sort_values()
+            bar_labels = [f"Focus: {label}" if label == focus else label for label in sub.index]
             fig_b = go.Figure(go.Bar(
-                x=sub.to_numpy() * k, y=sub.index, orientation="h",
+                x=sub.to_numpy() * k, y=bar_labels, orientation="h",
                 marker=dict(color=[C_PW if c == focus else C_COMP for c in sub.index],
                             cornerradius=4),
                 hovertemplate="%{y}: %{x:,.2f}" + suf.strip(" ()") + "<extra></extra>",
@@ -752,7 +1057,8 @@ def render_compare(curves: list, labels: list, main_company: str | None,
             fig_d.add_scatter(x=[v], y=[uname], mode="markers+text", text=[label],
                               textposition="top center", showlegend=False,
                               marker=dict(color=C_PW if hi else C_COMP, size=13 if hi else 10,
-                                          symbol="diamond", line=dict(color="white", width=1.5)),
+                                          symbol="diamond" if hi else "circle",
+                                          line=dict(color="white", width=1.5)),
                               hovertemplate=f"{label}: %{{x:,.2f}}<extra></extra>")
         fig_d.add_vline(x=bval * k, line=dict(color=C_NS, width=2.5, dash="dash"))
         fig_d.update_layout(height=260, margin=dict(l=10, r=10, t=30, b=10), showlegend=False,
@@ -832,13 +1138,17 @@ if mode == MODES[0]:
     else:
         st.info("**User-entered spreads.** Results are only as good as the quotes you type in.",
                 icon="ℹ️")
-    render_detail(spreads, key="single")
+    render_detail(spreads, key="single", include_scenarios=True)
 elif curves:
-    render_compare(curves, labels, main_company, comps, quote_warnings)
+    render_compare(curves, labels, main_company, comps, quote_warnings, source_files,
+                   source_errors, merge_notes, treasury_error)
 else:
     st.info("No market data found. This mode reads the Capital IQ CDS exports saved in "
             "`data/licensed/`, and none could be read. Use *Single curve* to try the model "
             "with hypothetical spreads.")
+    render_data_quality_summary(
+        source_files, source_errors, merge_notes, quote_warnings, [], [], {}, treasury_error, 0
+    )
 
 with st.expander("How the model works"):
     st.markdown(r"""

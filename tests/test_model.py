@@ -134,6 +134,17 @@ def test_higher_recovery_means_higher_hazard():
     assert np.all(high > low)
 
 
+def test_parallel_spread_widening_lowers_survival():
+    # [ID] With recovery and discounting fixed, wider quotes must imply at least as much default risk.
+    base_spreads = np.array(PRESETS["Investment grade"], dtype=float)
+    base_Q = survival_path(bootstrap(base_spreads, R, RF).hq)
+    narrow_Q = survival_path(bootstrap(base_spreads - 25.0, R, RF).hq)
+    wide_Q = survival_path(bootstrap(base_spreads + 25.0, R, RF).hq)
+
+    assert narrow_Q[int(5 / DT)] > base_Q[int(5 / DT)] > wide_Q[int(5 / DT)]
+    assert narrow_Q[int(10 / DT)] > base_Q[int(10 / DT)] > wide_Q[int(10 / DT)]
+
+
 def test_results_table_columns_and_rows(fits):
     boot, p = fits["Investment grade"]
     df = results_table(PRESETS["Investment grade"], R, RF, boot, p)
