@@ -54,9 +54,7 @@ DATA_DIR = Path(__file__).parent / "data"
 RATE_TENOR = 5  # years: the Treasury yield used as each history date's flat risk-free rate
 MODES =("Single curve", "Compare companies vs. universe")
 DATA_DISCLAIMER = (
-    "**For educational purposes only.** The observed CDS quotes in *Compare companies* mode "
-    "come from S&P Capital IQ Pro, a licensed source, and are included with the written "
-    "permission of the MSF 8615 instructor for this class project only. Nothing in this app is "
+    "**For educational purposes only. Nothing in this app is "
     "investment advice; the data may contain errors or stale quotes. Do not copy or reuse the "
     "data, or downloads made from it, for any other purpose."
 )
