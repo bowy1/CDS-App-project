@@ -405,10 +405,19 @@ def render_history(src: dict, picked: list, focus) -> None:
         except ValueError as err:
             st.warning(f"{label}: cannot bootstrap every date ({err})")
     if not hist:
-        st.info("None of the compared companies has more than one quote date. Save a Capital IQ "
-                "history export (one row per company per month) in `data/licensed/` to see "
-                "how their default risk has moved.")
+        if focus in short:
+            st.info(f"No history numbers for {focus}: only one quote date is available. At least "
+                    "two quote dates are needed to calculate changes over time. Save a Capital IQ "
+                    "history export in `data/licensed/` to see how its default risk has moved.")
+        else:
+            st.info("None of the compared companies has more than one quote date. Save a Capital IQ "
+                    "history export (one row per company per month) in `data/licensed/` to see "
+                    "how their default risk has moved.")
         return
+    if focus in short:
+        st.info(f"No history numbers for {focus}: only one quote date is available. At least two "
+                "quote dates are needed to calculate changes over time. Other selected companies "
+                "with enough history can still appear below.")
     st.write(
         "Each quote date's CDS curve is bootstrapped on its own, giving the market's "
         "(risk-neutral) probability that the company defaults **within the next 12 months "
@@ -516,8 +525,9 @@ def render_history(src: dict, picked: list, focus) -> None:
         "low and average use every quote date from that date to the as-of date, each counted "
         "once. Change is in percentage points (pp)."
     )
-    if short:
-        st.caption(f"No history loaded for: {', '.join(short)} (one quote date only).")
+    other_short = [label for label in short if label != focus]
+    if other_short:
+        st.caption(f"No history loaded for: {', '.join(other_short)} (one quote date only).")
     st.download_button("Download history table (CSV, both horizons)",
                        pd.DataFrame.from_dict(export, orient="index").to_csv(),
                        file_name="cds_default_prob_history.csv", mime="text/csv", key="hist_dl",

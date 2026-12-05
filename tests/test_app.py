@@ -25,3 +25,12 @@ def test_compare_warns_about_unverified_quote_terms_and_keeps_selections():
     assert not app.exception
     assert app.selectbox(key="main_company_input").value == "ORCL"
     assert app.multiselect(key="peer_companies_input").value == ["AMZN", "GOOGL"]
+
+
+def test_history_explains_when_focus_company_has_one_quote_date():
+    app = AppTest.from_file(str(APP), default_timeout=120).run()
+    app.segmented_control(key="mode").set_value(COMPARE_MODE).run()
+    app.selectbox(key="main_company_input").set_value("TSLA").run()
+
+    assert not app.exception
+    assert any("No history numbers for TSLA" in item.value for item in app.info)
