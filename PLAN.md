@@ -4,17 +4,19 @@ The team's working plan. Agents read and update this file, so a new session can 
 the last one stopped. Keep it short; replace old content instead of adding to it.
 
 ## Current goal
-CDS hazard-rate bootstrapper: back out hazard rates and survival probabilities from a CDS spread
-curve, piecewise bootstrap vs. Nelson-Siegel, in Streamlit.
+Finish review fixes for the CDS hazard-rate app and track the remaining source-term, permission
+record, and independent-reference confirmations.
 
 ## Decisions so far
 - 2026-11-20: Model in `cds_model.py`, UI in `app.py`, tests in `tests/test_model.py` (repo template
-  layout instead of a `cds_hazard/` subfolder). Math matches the JS prototype `reference_app.html`.
+  layout instead of a `cds_hazard/` subfolder). Math was compared with the JS prototype
+  `reference_app.html`, which is not tracked.
 - 2026-11-20: Units: spreads in bp at the interface, R / r / λ as decimals, time in years; quarterly
   grid to 10Y; mid-quarter default for discounting; accrued premium on default.
 - 2026-11-20: Presets are hypothetical scenarios, labelled on screen.
 - 2026-11-20: Instructor allowed pro data sources. Capital IQ CDS exports live in `data/licensed/`
-  (git-ignored); `cds_data.py` parses them; "Compare companies" mode handles up to 10 files.
+  (tracked with instructor permission); `cds_data.py` parses them; "Compare companies" mode
+  handles up to 10 files.
   Tests use a synthetic fixture in the same layout. Conventional spreads treated as par spreads.
 - 2026-11-20: Reader also takes the one-company-per-row layout (AI-capex file, 10 names).
   tests/test_licensed_data.py checks our numbers against that file's results block (skips if absent).
@@ -22,7 +24,8 @@ curve, piecewise bootstrap vs. Nelson-Siegel, in Streamlit.
   Average = mean/median of each metric across the universe. New metrics: avg λ, expected loss,
   RPV01, slope, risk percentile. NS fit only for the focus company (2 s each).
 - 2026-11-21: S&P 100 export saved as `data/licensed/capiq_sp100-cds_2026-11-19.csv` (90 names,
-  git-ignored). Parses, all 90 bootstrap without flags; spreads match the AI-capex and KO files
+  tracked with instructor permission). Parses, all 90 bootstrap without flags; spreads match the
+  AI-capex and KO files
   for the 10 shared tickers to within 0.001 bp.
 - 2026-11-21: History layout (Date,Company,Ticker,Coupon,1Y..10Y; one row per company per date)
   read by `cds_data.parse_capiq_history`; sample `capiq_cds-history-sample_2026-11-19.csv`
@@ -42,33 +45,20 @@ curve, piecewise bootstrap vs. Nelson-Siegel, in Streamlit.
 - 2026-11-21: "Latest in each file" now uses the newest date with all 5 tenors
   (`CdsCurveFile.latest_complete_date`), with an on-screen note naming companies on an older date
   (BLK: series ends 10/27/2026).
+- 2026-12-05: Keep the S&P 100 snapshot and history sample in Compare mode per user choice, with a
+  visible warning because their contract/quote type is not stated. User confirmed public-hosting
+  permission; original written-permission record still needs to be documented. Prototype targets
+  remain regression-only until their source is available.
 
 ## Next steps
-0. Team copies the history file into `data/licensed/`; then move the snapshot
-   `capiq_sp100-cds_2026-11-19.csv` to `data/private/` (it holds Par quotes for 12 names) and
-   check the "Files disagree" warnings are gone.
-0a. DONE 2026-11-21 (team confirmed 5Y): history uses each date's DGS5 → r = 2·ln(1 + y/2)
-   (`cds_model.cmt_to_continuous`, `cds_data.parse_treasury` / `treasury_yield_on`); radio in the
-   history section switches back to the flat slider r. Effect ≤ 0.015 pp on the sample. The
-   single-date universe table still uses the slider r (possible follow-up: use the quote date's
-   5Y yield there too).
-0c. 2026-11-21 test-pass fixes, DONE: (1) a company that cannot be fitted (CRWV at R >= 60%) is
-   left out with a warning instead of blanking the Compare page (`universe_table_partial`);
-   (2) percentile column shows "–" for the average rows; (3) one sidebar "Risk-free rate" choice
-   for the whole Compare page (5Y Treasury on each company's quote date, or flat slider r);
-   (4) Nelson-Siegel λ >= 0 enforced every 0.01y. Fix 4 makes INTC's NS RMSE 5.400 bp vs. the
-   AI-capex results block's 5.38 (old fit had λ = -0.043%/yr at 0.58y); team chose to keep fix 4
-   and let that test allow up to +0.03 bp (option 1).
-0b. Stale-quote label: all 5 tenors within ~0.1 bp of the prior month (INTU, GD, CRM, SCHW...).
-   MRK: 7Y > 10Y on 32/38 dates; warn on screen, keep the data. Team checks MRK and ABT 11/19 rows
-   in Capital IQ.
-1. Team approves adding `scipy` and `plotly` to `requirements.txt` (needed for deployment).
-1b. Export more comps from Capital IQ into `data/licensed/`; compare with Capital IQ's own
-    CDS-implied default probability if it shows one (independent check).
-2. Commit `reference_app.html` to the repo so the test reference is traceable (team decision).
-3. Cite the textbook section in README Method; fill AGENTS.md "App:" line.
-4. Run the critic in a fresh session; log findings in AI_LOG.md.
-5. Optional: Jupyter notebook walking through the bootstrap step by step.
+1. Verify the contract and quote type for the S&P 100 snapshot and history sample; the app warns
+   and includes these files until their terms are confirmed.
+2. Record the original instructor permission document's date and form in `data/licensed/README.md`.
+3. Obtain the cited prototype/reference or independently sourced expected values; prototype targets
+   remain regression-only and are not independent evidence.
+4. Add the textbook citation and complete team member/own-commit details. Add the live URL after
+   deployment.
+5. Run a fresh critic review and examiner practice at the next milestone; log the evidence.
 
 ## Open questions
 - Remove the template Black-Scholes files, or keep them?

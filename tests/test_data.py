@@ -3,9 +3,10 @@
 The fixture tests/fixtures/synthetic_capiq-layout_cds.csv is SYNTHETIC: it copies the layout of
 a Capital IQ Pro CDS export but its numbers are made up, so no licensed data is in the repo.
 Its 11/19/2026 column equals the Investment-grade preset and its 8/19/2026 column the Distressed
-preset, so the team's reference targets (5Y survival 0.9107 and 0.5414 at R = 40%, r = 4%)
-must come out of the file -> parser -> bootstrap chain unchanged. The 10/19/2026 column has no
-7Y quote, to test the missing-data path.
+preset, so the team-supplied regression targets (5Y survival 0.9107 and 0.5414 at R = 40%,
+r = 4%) must come out of the file -> parser -> bootstrap chain unchanged. Their cited prototype
+source is not tracked, so they are not independent checks. The 10/19/2026 column has no 7Y quote,
+to test the missing-data path.
 """
 from pathlib import Path
 
@@ -14,7 +15,10 @@ import pandas as pd
 import pytest
 
 import cds_model as m
-from cds_data import MAX_COMPS, parse_capiq_cds, tenor_to_years, unique_labels
+from cds_data import (
+    MAX_COMPS, merge_curves, parse_capiq_cds, quote_metadata_warnings, tenor_to_years,
+    unique_labels,
+)
 
 FIXTURE = Path(__file__).parent / "fixtures" / "synthetic_capiq-layout_cds.csv"
 R, RF = 0.40, 0.04
@@ -33,6 +37,44 @@ def test_header_fields(curve):
     assert curve.contract == "SYN Sr. Unsecured USD XR14 Coupon 100"
     assert curve.quote_type == "Conventional Spread Mid (bps)"
     assert curve.file_name == FIXTURE.name
+
+
+def test_quote_metadata_warnings_identifies_missing_fields(curve, history_curves):
+    warnings = quote_metadata_warnings({
+        "known.csv": [curve],
+        "unknown.csv": [history_curves[0]],
+    })
+    assert warnings == ["Contract and/or quote type is not stated in: unknown.csv"]
+
+
+def test_quote_metadata_warnings_identifies_multiple_quote_types(curve):
+    from dataclasses import replace
+
+    other = replace(curve, quote_type="Par Spread Mid (bps)")
+    warnings = quote_metadata_warnings({"first.csv": [curve], "second.csv": [other]})
+    assert warnings == ["Multiple quote types are present: conventional spread mid, par spread mid"]
+
+
+def test_quote_metadata_warnings_identifies_different_contract_types(curve):
+    from dataclasses import replace
+
+    other = replace(curve, contract="Subordinated USD XR14, coupon 100 bp")
+    warnings = quote_metadata_warnings({"first.csv": [curve], "second.csv": [other]})
+    assert warnings == [
+        "Multiple contract types are present: sr unsecured usd xr14, subordinated usd xr14"
+    ]
+
+
+def test_merge_fills_missing_terms_from_a_later_source(curve):
+    from dataclasses import replace
+
+    unknown = replace(curve, contract="coupon 100 bp", quote_type="", source="",
+                      file_name="unknown.csv")
+    known = replace(curve, file_name="known.csv")
+    merged, _ = merge_curves([unknown, known])
+    assert merged[0].contract == curve.contract
+    assert merged[0].quote_type == curve.quote_type
+    assert merged[0].source == curve.source
 
 
 def test_dates_newest_first(curve):
@@ -101,8 +143,8 @@ def test_unique_labels(curve):
 
 
 # ---------------------------------------------------------------- file -> model chain
-def test_file_to_model_reproduces_reference_targets(curve):
-    # [REF] targets from the team's JavaScript prototype, via the parser
+def test_file_to_model_matches_team_targets(curve):
+    # Team-supplied regression targets; the cited JavaScript prototype is not tracked.
     for date, q5 in [("2026-11-19", 0.9107), ("2026-08-19", 0.5414)]:
         boot = m.bootstrap(curve.model_spreads(date), R, RF)
         assert m.survival_path(boot.hq)[20] == pytest.approx(q5, abs=0.0005)
@@ -127,9 +169,10 @@ def test_universe_rows_match_single_bootstrap(table):
         assert [row[f"{T}Y spread (bp)"] for T in m.MATURITIES] == s
 
 
-def test_universe_reference_targets(table):
+def test_universe_matches_team_targets(table):
+    # Team-supplied regression targets; the cited JavaScript prototype is not tracked.
     q5 = dict(zip(table["Company"], table["5Y survival"]))
-    assert q5["Investment grade"] == pytest.approx(0.9107, abs=0.0005)  # [REF]
+    assert q5["Investment grade"] == pytest.approx(0.9107, abs=0.0005)
     assert q5["High yield"] == pytest.approx(0.6958, abs=0.0005)
     assert q5["Distressed (inverted)"] == pytest.approx(0.5414, abs=0.0005)
 
@@ -182,8 +225,8 @@ def test_table_header_fields(table_curves):
     assert c.spreads.index.tolist() == [0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 30.0]
 
 
-def test_table_to_model_reproduces_reference_targets(table_curves):
-    # [REF] the three rows equal the presets, so the prototype's 5Y survival targets must hold
+def test_table_to_model_matches_team_targets(table_curves):
+    # Team-supplied regression targets; the cited JavaScript prototype is not tracked.
     for c, q5 in zip(table_curves[:3], [0.9107, 0.6958, 0.5414]):
         boot = m.bootstrap(c.model_spreads(), R, RF)
         assert m.survival_path(boot.hq)[20] == pytest.approx(q5, abs=0.0005)
@@ -250,8 +293,8 @@ def test_history_values_match_file(history_curves):
     assert history_curves[0].model_spreads("2026-09-30") == [55.0, 80.0, 100.0, 118.0, 132.0]
 
 
-def test_history_to_model_reproduces_reference_targets(history_curves):
-    # [REF] the 11/19 rows equal the IG and Distressed presets: 5Y survival 0.9107 and 0.5414
+def test_history_to_model_matches_team_targets(history_curves):
+    # Team-supplied regression targets; the cited JavaScript prototype is not tracked.
     for c, q5 in zip(history_curves, [0.9107, 0.5414]):
         boot = m.bootstrap(c.model_spreads(), R, RF)
         assert m.survival_path(boot.hq)[20] == pytest.approx(q5, abs=0.0005)

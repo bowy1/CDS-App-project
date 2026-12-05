@@ -1,8 +1,8 @@
-"""Checks for cds_model.py against numbers established independently of this code.
+"""Checks for cds_model.py using independent algebra/identities and team-supplied targets.
 
 Sources of expected values:
-- [REF]  Target values supplied by the team in CLAUDE_CODE_PROMPT.md, produced by the separate
-         JavaScript prototype reference_app.html (same model, independent implementation).
+- [TEAM TARGET, UNVERIFIED] Values supplied by the team; the cited prompt and JavaScript prototype
+  are not tracked, so these targets are not independently traceable from this repository.
 - [ALG]  Hand algebra: with a flat hazard rate every term of both CDS legs is proportional to
          exp(-(r + lambda) t_i), so the fair spread has a closed form (see flat_hazard_spread).
 - [ID]   Identities and limits that must hold for any correct implementation.
@@ -28,7 +28,7 @@ def fits():
     return {name: (bootstrap(s, R, RF), fit_nelson_siegel(s, R, RF)) for name, s in PRESETS.items()}
 
 
-# ---------------------------------------------------------------- [REF] targets
+# ---------------------------------------------------------------- team-supplied regression targets (source unavailable)
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_bootstrap_reprices_every_quote(name, fits):
     boot, _ = fits[name]
@@ -39,7 +39,7 @@ def test_bootstrap_reprices_every_quote(name, fits):
 
 def test_investment_grade_lambdas(fits):
     boot, _ = fits["Investment grade"]
-    expected = np.array([0.995, 1.634, 2.546, 2.853, 3.138]) / 100  # [REF], per year
+    expected = np.array([0.995, 1.634, 2.546, 2.853, 3.138]) / 100  # team target, per year
     assert boot.lambdas == pytest.approx(expected, abs=0.00005)  # 0.005 percentage points
 
 
@@ -47,22 +47,23 @@ def test_investment_grade_lambdas(fits):
     ("Investment grade", 0.9107), ("High yield", 0.6958), ("Distressed (inverted)", 0.5414),
 ])
 def test_five_year_survival(name, q5, fits):
+    # Team-supplied target; the cited JavaScript prototype is not tracked.
     boot, _ = fits[name]
-    assert survival_path(boot.hq)[int(5 / DT)] == pytest.approx(q5, abs=0.0005)  # [REF]
+    assert survival_path(boot.hq)[int(5 / DT)] == pytest.approx(q5, abs=0.0005)
 
 
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_nelson_siegel_rmse_below_5bp(name, fits):
     _, p = fits[name]
     ns_bp = fair_spreads(ns_quarter_hazard(p), R, RF) * 1e4
-    assert rmse_bp(ns_bp, PRESETS[name]) < 5.0  # [REF]
+    assert rmse_bp(ns_bp, PRESETS[name]) < 5.0  # team-supplied target; not independently sourced
 
 
 @pytest.mark.parametrize("name", list(PRESETS))
 def test_credit_triangle_close_to_1y_lambda(name, fits):
     boot, _ = fits[name]
     tri = credit_triangle(PRESETS[name], R)[0]
-    assert abs(tri / boot.lambdas[0] - 1) < 0.10  # [REF]
+    assert abs(tri / boot.lambdas[0] - 1) < 0.10  # team-supplied sanity threshold
 
 
 # ---------------------------------------------------------------- [ALG] closed form
@@ -256,8 +257,8 @@ import pandas as pd  # noqa: E402
 import cds_model as cm  # noqa: E402
 
 
-def test_ntm_and_3y_default_prob_match_prototype_lambdas():
-    # [REF] prototype: IG preset λ(0-1Y) = 0.995%, λ(1-3Y) = 1.634% (each ±0.005 pp), so by hand
+def test_ntm_and_3y_default_prob_match_team_target_lambdas():
+    # Team-supplied λ targets; prototype source is not tracked. Derived survival is hand-checked.
     # NTM PD = 1 - exp(-0.00995) and 3Y PD = 1 - exp(-(0.00995 + 2 × 0.01634))
     h = cm.default_prob_history({"2026-11-19": cm.PRESETS["Investment grade"]}, R, RF)
     assert h.loc["2026-11-19", "NTM default prob."] == pytest.approx(1 - math.exp(-0.00995),

@@ -55,8 +55,8 @@ RATE_TENOR = 5  # years: the Treasury yield used as each history date's flat ris
 MODES =("Single curve", "Compare companies vs. universe")
 DATA_DISCLAIMER = (
     "**For educational purposes only. Nothing in this app is "
-    "investment advice; the data may contain errors or stale quotes. Do not copy or reuse the "
-    "data, or downloads made from it, for any other purpose."
+    "investment advice; market quotes may contain errors or be stale. Capital IQ data and "
+    "downloads containing it are restricted to the permitted educational use."
 )
 DL_HELP = "Educational use only: may contain S&P Capital IQ data. Not for reuse or redistribution."
 
@@ -132,6 +132,7 @@ with st.sidebar:
     st.divider()
 
     curves, labels = [], []
+    quote_warnings = []
     tsy, tsy_file, use_tsy = None, "", False  # Treasury rates: compare mode only
     if mode == MODES[0]:
         if "s1" not in st.session_state:
@@ -152,12 +153,15 @@ with st.sidebar:
         # combined into one curve with all its quote dates (cds_data.merge_curves).
         local = sorted(LICENSED_DIR.glob("*.csv")) if LICENSED_DIR.exists() else []
         sources = [(p.name, p.read_bytes()) for p in local]
-        parsed = []
+        parsed, parsed_by_file = [], {}
         for name, data in sources:
             try:
-                parsed += parse_file(data, name)
+                file_curves = parse_file(data, name)
+                parsed.extend(file_curves)
+                parsed_by_file[name] = file_curves
             except ValueError as err:
                 st.warning(f"Skipped a data file: {err}")
+        quote_warnings = cd.quote_metadata_warnings(parsed_by_file)
         universe, merge_notes = cd.merge_curves(parsed)
         for msg in merge_notes:
             st.warning(f"Files disagree: {msg}")
@@ -537,7 +541,7 @@ def rate_sentence(rate_of: dict, src: dict) -> str:
 
 
 def render_compare(curves: list, labels: list, main_company: str | None,
-                   comps: list[str]) -> None:
+                   comps: list[str], quote_warnings: list[str]) -> None:
     """The universe (e.g. S&P 100) vs. up to MAX_COMPS individual companies."""
     items, skipped, src = [], [], {}
     for c, label in zip(curves, labels):
@@ -584,10 +588,18 @@ def render_compare(curves: list, labels: list, main_company: str | None,
         f"**Observed market data** from S&P Capital IQ Pro: **{n} companies** in *{uname}* with "
         f"usable 1–10Y CDS quotes (quote date{'s' if len(dates) > 1 else ''}: "
         f"{', '.join(f'{d:%Y-%m-%d}' for d in dates)}). Licensed; included with the "
-        "instructor's written permission, **for educational use only**. Conventional spreads are treated as par "
-        f"spreads (an approximation). **Benchmark = {stat} across these {n} companies** of each "
+        "instructor's written permission, **for educational use only**. Input spreads are treated "
+        "as par spreads; this is an approximation for conventional-spread quotes. "
+        f"**Benchmark = {stat} across these {n} companies** of each "
         f"number shown. {rate_sentence(rate_of, src)}", icon="ℹ️",
     )
+    if quote_warnings:
+        st.warning(
+            "**Quote-convention warning.** " + ". ".join(quote_warnings) + ". These source files "
+            "remain included in the benchmark. Contract or quote-type differences can make "
+            "spreads, rankings and universe statistics non-comparable. The model treats all "
+            "inputs as par spreads; verify the source fields before relying on these results."
+        )
     older = [f"{lab} ({d:%Y-%m-%d})" for lab, (c, d) in src.items() if d < c.dates[0]]
     if older:
         st.caption("No full 1–10Y curve on the newest date, so the latest complete quote is used "
@@ -597,8 +609,10 @@ def render_compare(curves: list, labels: list, main_company: str | None,
             st.markdown("\n".join(f"- {s}" for s in skipped))
     with st.expander(f"Data sources ({n} companies)"):
         st.markdown("\n".join(
-            f"- **{lab}**: {c.entity} ({c.ticker or 'no ticker'}) · {c.contract} · "
-            f"{c.quote_type} · {d:%Y-%m-%d} · `{c.file_name}`" for lab, (c, d) in src.items()))
+            f"- **{lab}**: {c.entity} ({c.ticker or 'no ticker'}) · "
+            f"{c.contract or 'contract not stated in source'} · "
+            f"{c.quote_type or 'quote type not stated in source'} · {d:%Y-%m-%d} · "
+            f"`{c.file_name}`" for lab, (c, d) in src.items()))
 
     focus = main_company if main_company in picked else None
 
@@ -810,7 +824,7 @@ if mode == MODES[0]:
                 icon="ℹ️")
     render_detail(spreads, key="single")
 elif curves:
-    render_compare(curves, labels, main_company, comps)
+    render_compare(curves, labels, main_company, comps, quote_warnings)
 else:
     st.info("No market data found. This mode reads the Capital IQ CDS exports saved in "
             "`data/licensed/`, and none could be read. Use *Single curve* to try the model "

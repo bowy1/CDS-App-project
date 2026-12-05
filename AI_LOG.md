@@ -18,7 +18,12 @@ second agent's opinion is not proof.
 
 | Date | Commit reviewed | Finding | Severity (high/med/low) | What we did | Test added |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-05 | 89bcd0b | S&P 100/history exports omit contract or quote type; peer metrics may mix conventions | high | Kept data in Compare per user choice; added an on-screen warning and labeled missing source terms. Exact fields still need Capital IQ confirmation. | `tests/test_data.py`, `tests/test_app.py` |
+| 2026-12-05 | 89bcd0b | Public-hosting permission scope was undocumented | high | User confirmed permission covers hosting and downloads; documented confirmation. Original written permission date/form still needs recording. | None |
+| 2026-12-05 | 89bcd0b | Prototype-derived expected values point to untracked files | med | Kept targets as regression checks but labeled them unverified; README now distinguishes them from independent algebra/identity checks. | None |
+| 2026-12-05 | 89bcd0b | Main-company/peer persistence had no UI regression test | med | Added Streamlit AppTest coverage for mode persistence and quote warning. | `tests/test_app.py` |
+| 2026-12-05 | 89bcd0b | README described a licensed-data notice on every page, but the global notice is general | low | Updated README to match the global and Compare-mode notices. | None |
+| 2026-12-05 | 89bcd0b | README contained stale dataset rows and unfilled project fields | low | Removed the absent history-export row, corrected the FRED save date, and made remaining team-owned fields explicit. | None |
 
 ## 3. Examiner practice
 Before the demo, run the examiner agent with `RUBRIC.md` and paste its report here. Practice scores

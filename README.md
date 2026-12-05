@@ -1,8 +1,8 @@
 # CDS App
 
-MSF 8615 Derivatives, Villanova University · Team: benhennig, [teammates]
+MSF 8615 Derivatives, Villanova University · Team: benhennig (other members to be added by team)
 
-**Live app:** Add the Streamlit Community Cloud URL here after deployment.
+**Live app:** Not deployed yet.
 
 ## The question
 What default risk is the CDS market pricing in? Given a term structure of CDS spreads and a
@@ -36,24 +36,28 @@ The three preset curves in `cds_model.PRESETS` are **hypothetical scenarios** ch
 typical shapes, not observed quotes, and the app labels them as such on screen. The 40% recovery
 and 4% flat rate are assumptions the user can change.
 
-Observed CDS curves come from **S&P Capital IQ Pro** (the instructor allowed professional data
-sources for this project). They are licensed. **They are in this repository, in
-`data/licensed/`, with the instructor's written permission and for educational use only**
-[team: date and form of the permission, e.g. "email of 2026-12-04"]. The folder's own
-[`README.md`](data/licensed/README.md) carries the disclaimer; the app shows it at the top of
-every page, and every CSV download button is labelled "educational use only". The app shows each file's company, contract, quote type and quote date.
+Observed CDS curves come from **S&P Capital IQ Pro**. They are licensed and included in
+`data/licensed/` with the instructor's written permission for educational use. The team confirmed
+on 2026-12-05 that this permission covers public hosting and data-derived downloads; the original
+permission record (date and form) still needs to be documented in
+[`data/licensed/README.md`](data/licensed/README.md). Every page shows an educational-use notice;
+Compare mode adds the licensing and quote-convention notices, and CSV downloads are labelled for
+educational use only. The data-source list shows each company's available contract, quote type,
+and quote date; missing source fields are identified explicitly.
 Capital IQ "Conventional Spread" quotes are converted from upfront prices (100 bp running coupon)
 with a flat hazard curve and 40% recovery; the app treats them as par spreads.
+The S&P 100 snapshot and history sample do not identify their contract and/or quote type. They
+remain in Compare mode, but the app warns that the universe benchmark and rankings may not be
+comparable until those terms are verified.
 `tests/fixtures/synthetic_capiq-layout_cds.csv` copies the export layout with made-up numbers.
 
 | File in `data/` | Source | Date and time saved | Terms of use: can it be public? |
 |---|---|---|---|
-| `licensed/capiq_ai-capex-cds_2026-11-19.csv` | S&P Capital IQ Pro: Sr. Unsecured USD XR14 conventional spread mid (bp) as of 11/19/2026 for MSFT, AMZN, GOOGL, META, ORCL, CRWV (coupon 500), AAPL, TSLA, IBM, INTC; plus a results block (λ, Q, NS RMSE) computed with the same model outside this code base [team: say by whom/what] | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_ai-capex-cds_2026-11-19.csv` | S&P Capital IQ Pro: Sr. Unsecured USD XR14 conventional spread mid (bp) as of 11/19/2026 for MSFT, AMZN, GOOGL, META, ORCL, CRWV (coupon 500), AAPL, TSLA, IBM, INTC; plus a results block computed with the same model outside this code base (regression check, not an independent reference) | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
 | `licensed/capiq_ko-cds_2026-11-19.csv` | S&P Capital IQ Pro: The Coca-Cola Company (NYSE:KO), Sr. Unsecured USD XR14, Coupon 100, Conventional Spread Mid (bp); quotes for 11/19, 10/19 and 8/19/2026 | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
-| `licensed/capiq_sp100-cds_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) as of 11/19/2026 at 1Y, 3Y, 5Y, 7Y, 10Y for the 90 S&P 100 companies with quotes (coupon 100, except AMD, GM, MA, NFLX, UBER at 500). The file does not name the contract or quote type [team: confirm, e.g. Sr. Unsecured USD XR14 conventional spread mid]. Used as the peer universe in "Compare companies". | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
-| `licensed/capiq_cds-history-sample_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) at 1Y, 3Y, 5Y, 7Y, 10Y for MSFT, ORCL and KO, month-end 11/30/2023 to 10/31/2026 plus 11/19/2026 (37 dates each; coupon 100). Sample of the 3-year history export; contract and quote type not stated in the file [team: confirm]. | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
-| `licensed/capiq_sp100-cds-history_2026-11-19.csv` (not in repo: the file is not in `data/licensed/` [team: add it or remove this row]) | S&P Capital IQ Pro: Sr. Unsecured USD XR14, Conventional Spread Mid (bp) at 1Y, 3Y, 5Y, 7Y, 10Y; 91 companies (the 90 S&P 100 names in the snapshot plus CRWV, kept on purpose) × 38 dates (month-ends 10/31/2023 to 10/31/2026, plus 11/19/2026). Coupon on every row (500 for AMD, CRWV, GM, MA, NFLX, UBER; 100 otherwise). Known gaps: CRWV has no quotes before May 2025; BLK's 11/19/2026 row is blank (Capital IQ series ends 10/27/2026). On 11/19/2026, 12 names differ from the snapshot, which held Par Spread Mid for them; MRK differs for no known reason [team: check in Capital IQ]. MRK's 7Y quote is above its 10Y on 32 of 38 dates. Some names repeat or barely change from month to month (e.g. INTU, GD, CRM). Checked by the team's data build report of 11/19/2026. | [team: date saved] | No: licensed, kept local |
-| `fred_treasury-yields-monthend_2026-11-19.csv` | FRED (Federal Reserve Bank of St. Louis): constant-maturity Treasury yields DGS1, DGS3, DGS5, DGS7, DGS10, **in percent** (bond-equivalent, semiannual compounding), on the same 38 dates as the CDS history. When a date is not a business day (12 of 38), the value is from the last business day before it. The data build report says all 190 values matched a second FRED download. | [team: date saved] | Yes: FRED data is public |
+| `licensed/capiq_sp100-cds_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) as of 11/19/2026 at 1Y, 3Y, 5Y, 7Y, 10Y for the 90 S&P 100 companies with quotes (coupon 100, except AMD, GM, MA, NFLX, UBER at 500). Contract and quote type are not stated in the file. Included in Compare mode with an on-screen comparability warning. | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_cds-history-sample_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) at 1Y, 3Y, 5Y, 7Y, 10Y for MSFT, ORCL and KO, month-end 11/30/2023 to 10/31/2026 plus 11/19/2026 (37 dates each; coupon 100). Contract and quote type are not stated in the file. Included in Compare mode with an on-screen comparability warning. | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
+| `fred_treasury-yields-monthend_2026-11-19.csv` | FRED (Federal Reserve Bank of St. Louis): constant-maturity Treasury yields DGS1, DGS3, DGS5, DGS7, DGS10, **in percent** (bond-equivalent, semiannual compounding), on the same 38 dates as the CDS history. When a date is not a business day (12 of 38), the value is from the last business day before it. The data build report says all 190 values matched a second FRED download. | 2026-11-21 | Yes: FRED data is public |
 
 - Save market data as dated files, for example `cboe_spx-options_2026-10-20.csv`, and show the date
   on screen.
@@ -63,8 +67,8 @@ with a flat hazard curve and 40% recovery; the app treats them as par spreads.
 - Hypothetical inputs and stress scenarios are fine. Label them as such.
 
 ## Method
-All formulas are in `cds_model.py`; the app's "How the model works" panel shows them.
-[Team: cite the textbook section on CDS valuation and hazard rates.]
+All formulas are in `cds_model.py`; the app's "How the model works" panel shows them. The team
+still needs to add its textbook citation for CDS valuation and hazard rates.
 
 - **Survival:** Q(t) = exp(−∫λ(s)ds). Quarterly grid, dt = 0.25 years, out to 10 years.
 - **Premium leg** (per 1 of spread): Σ dt·D(tᵢ)·Q(tᵢ) + ½·dt·D(tᵢ − dt/2)·[Q(tᵢ₋₁) − Q(tᵢ)]. The
@@ -111,12 +115,13 @@ All formulas are in `cds_model.py`; the app's "How the model works" panel shows 
   rates; quoted spread is the par spread (no upfront or standard coupon); no counterparty risk.
 
 ## Tests
-Run `pytest`. Each test compares the code with a number checked independently:
+Run `pytest`. The prototype-derived values below were supplied by the team, but the cited prompt
+and prototype are not tracked; retain them as regression targets, not independent evidence.
+Independent checks include hand algebra, identities, dated data facts, and alternate calculations.
 - `tests/test_pricing.py`: Black-Scholes prices match Hull's Chapter 15 example; put-call parity
   holds. (Template example; the CDS app does not use `pricing.py`.)
-- `tests/test_model.py`, against three kinds of independent reference:
-  - **Reference prototype** (`reference_app.html`, a separate JavaScript implementation of the same
-    model; target values supplied by the team): at R = 40%, r = 4%, the bootstrap reprices all
+- `tests/test_model.py`:
+  - **Team-supplied regression targets (not independently traceable):** at R = 40%, r = 4%, the bootstrap reprices all
     three presets within 0.01 bp; IG λ = 0.995%, 1.634%, 2.546%, 2.853%, 3.138% (±0.005 pp); 5Y
     survival IG 0.9107, HY 0.6958, Distressed 0.5414 (±0.0005); Nelson-Siegel RMSE < 5 bp; credit
     triangle within 10% of the 1Y λ.
@@ -133,9 +138,9 @@ Run `pytest`. Each test compares the code with a number checked independently:
   - **The data itself:** parsed header fields, dates, tenors (3M = 0.25 years) and spreads equal
     the synthetic fixture file's contents; blank cells, missing tenors, unknown dates, wrong date
     formats, text or negative spreads and non-CDS files give clear errors.
-  - **Reference chain:** the fixture's 11/19 and 8/19 columns equal the Investment-grade and
-    Distressed presets, so file → parser → bootstrap must reproduce the prototype's 5Y survival
-    targets (0.9107, 0.5414).
+  - **Regression chain (team targets, not independently traceable):** the fixture's 11/19 and
+    8/19 columns equal the Investment-grade and Distressed presets, so file → parser → bootstrap
+    reproduces the supplied 5Y survival targets (0.9107, 0.5414).
   - **Another route:** every row of the comparison table equals a stand-alone bootstrap of that
     curve; at most 10 companies are accepted.
   - The one-company-per-row layout is tested the same way with
@@ -162,23 +167,26 @@ Run `pytest`. Each test compares the code with a number checked independently:
   time-weighted average of the interval λs; expected loss, mean/median and percentile ranks
   match hand-worked values; a 100-company universe runs.
 - Default probability over time (`tests/test_model.py`): NTM and 3Y default probability for
-  the IG preset match the prototype's λ (1 − e^(−0.00995) and 1 − e^(−(0.00995 + 2 × 0.01634)),
-  hand calculation); a flat curve gives Q(3) = Q(1)³ (identity); each date equals a stand-alone
+  the IG preset use team-supplied λ targets (source unavailable; derived survival is hand-checked:
+  1 − e^(−0.00995) and 1 − e^(−(0.00995 + 2 × 0.01634))); a flat curve gives Q(3) = Q(1)³
+  (identity); each date equals a stand-alone
   bootstrap (another route). Lookbacks on a month-numbered series give hand-checkable change,
   high, low and average; the closest date is picked for a mid-month as-of date; too little
   history gives blanks.
 - Combining files (`tests/test_data.py`): dates from two files are joined; NYSE:KO and KO are
   the same company; a missing tenor is filled from the other file; a disagreement over 0.01 bp
   keeps the first file and is reported.
+- `tests/test_app.py`: Streamlit AppTest verifies company and peer selections persist across modes
+  and that unverified quote terms produce an on-screen warning.
 - `tests/test_licensed_data.py`: runs only where `data/licensed/capiq_ai-capex-cds_2026-11-19.csv`
-  exists (now in the repo, so it runs everywhere). For all 10 companies, our bootstrapped λ, Q(1-10Y) and 5Y/10Y
+  exists. For all 10 companies, our bootstrapped λ, Q(1-10Y) and 5Y/10Y
   default probabilities match the file's own results block within its 6-decimal rounding (1e-6),
   and the Nelson-Siegel RMSE matches to 0.01 bp for MSFT, ORCL and CRWV. For INTC the file's
   5.38 bp comes from a fit with λ slightly below 0 between quarterly points; ours keeps λ ≥ 0
   everywhere and gives 5.40 bp, so the test allows up to 0.03 bp worse (team decision).
-  - **What the tests cannot establish:** the prototype shares the model's assumptions, so
-    matching it confirms the code, not the model. No test compares against observed market
-    prices or a commercial CDS pricer.
+  - **What the tests cannot establish:** matching the same-model results block confirms regression
+    behavior, not correctness. No test compares against observed market prices or a commercial CDS
+    pricer; the missing prototype prevents tracing the team-supplied targets.
 
 The agent skill in `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
 
@@ -194,13 +202,10 @@ New to Streamlit? [`docs/streamlit.md`](docs/streamlit.md) explains how an app w
 reruns from top to bottom on every click), with caching, layout and deployment.
 
 ## Deploy on Streamlit Community Cloud
-Before deploying this repository publicly, confirm that the instructor's written permission
-specifically covers internet hosting and displaying or downloading the Capital IQ data. The app
-automatically reads files in `data/licensed/` and offers data-derived CSV downloads. If the
-permission does not cover that use, do not deploy this version publicly; prepare a deployment
-without the licensed files and prevent the hosted app from loading them.
-
-Once permission is confirmed:
+The team confirmed on 2026-12-05 that the instructor's written permission covers internet hosting
+and displaying or downloading the Capital IQ data. Before deployment, record the original
+permission document's date and form in `data/licensed/README.md`. The app automatically reads
+files in `data/licensed/` and offers data-derived CSV downloads.
 1. Push this repository to GitHub.
 2. Sign in at [share.streamlit.io](https://share.streamlit.io/) with the GitHub account that can
    access this repository, then choose **Create app**.
@@ -233,12 +238,12 @@ The app does not need secrets to run. The single-curve mode uses hypothetical sc
   pretending the quote is repriced.
 
 ## AI use
-[Short summary. Details in `AI_LOG.md`.]
+AI assisted code review and targeted implementation; see [`AI_LOG.md`](AI_LOG.md).
 
 ## Team contributions
 | Name | GitHub username | Main contributions |
 |---|---|---|
-| [your name] | benhennig | Repository setup |
+| Team member name to be added | benhennig | Repository setup (team to verify) |
 
 ---
 

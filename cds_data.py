@@ -316,6 +316,44 @@ def parse_capiq_file(data, file_name: str = "") -> list[CdsCurveFile]:
                      "row; is this a Capital IQ CDS export?")
 
 
+def _contract_family(contract: str) -> str:
+    """Normalize a recognizable contract while ignoring company prefixes and coupon values."""
+    without_coupon = re.sub(
+        r"\bcoupon\s+\d+(?:\.\d+)?\s*(?:bp|bps)?\b", "", contract.casefold()
+    )
+    match = re.search(
+        r"(?:(?:sr\.?\s+)?unsecured|senior\s+unsecured|subordinated)\b.*", without_coupon
+    )
+    return re.sub(r"[^a-z0-9]+", " ", match.group(0)).strip() if match else ""
+
+
+def quote_metadata_warnings(sources: dict[str, list[CdsCurveFile]]) -> list[str]:
+    """Describe missing source terms and differing quote types across included files."""
+    warnings = []
+    missing = sorted(
+        name for name, curves in sources.items()
+        if not curves or any(not _contract_family(c.contract or "") or not (c.quote_type or "").strip()
+                             for c in curves)
+    )
+    if missing:
+        warnings.append("Contract and/or quote type is not stated in: " + ", ".join(missing))
+
+    contracts = sorted({
+        _contract_family(c.contract or "")
+        for curves in sources.values() for c in curves if _contract_family(c.contract or "")
+    })
+    if len(contracts) > 1:
+        warnings.append("Multiple contract types are present: " + ", ".join(contracts))
+
+    quote_types = sorted({
+        re.sub(r"\s*\(bps?\)\s*$", "", c.quote_type.strip().casefold()).strip()
+        for curves in sources.values() for c in curves if (c.quote_type or "").strip()
+    })
+    if len(quote_types) > 1:
+        warnings.append("Multiple quote types are present: " + ", ".join(quote_types))
+    return warnings
+
+
 def parse_capiq_cds(data, file_name: str = "") -> CdsCurveFile:
     """Parse a Capital IQ CDS export. `data` is a path, bytes or text.
 
@@ -383,8 +421,12 @@ def merge_curves(curves: list[CdsCurveFile]) -> tuple[list[CdsCurveFile], list[s
                          f"kept {a.file_name}")
         spreads = a.spreads.combine_first(c.spreads).sort_index()
         spreads = spreads[sorted(spreads.columns)]
+        contract = a.contract if _contract_family(a.contract or "") else c.contract or a.contract
         merged[key] = replace(a, spreads=spreads, entity=a.entity or c.entity,
                               ticker=a.ticker or c.ticker,
+                              contract=contract,
+                              quote_type=a.quote_type or c.quote_type,
+                              source=a.source or c.source,
                               file_name=" + ".join(f for f in (a.file_name, c.file_name) if f))
     return list(merged.values()), notes
 

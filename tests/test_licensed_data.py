@@ -1,9 +1,11 @@
-"""Checks against licensed Capital IQ files kept on the team's own computers (data/licensed/,
-ignored by git). Each test is skipped when the file is not present, e.g. on GitHub.
+"""Checks against licensed Capital IQ files in data/licensed/.
+
+Each test is skipped when a file is not present.
 
 data/licensed/capiq_ai-capex-cds_2026-11-19.csv has two blocks: Capital IQ conventional spreads
 for 10 companies, and a results block computed with the same model (R = 40%, r = 4% flat,
-quarterly premiums) outside this code base. Our bootstrap must match that block to its rounding.
+quarterly premiums) outside this code base. Matching that block is a regression check only: it was
+computed with the same model and is not an independent reference.
 """
 import io
 from pathlib import Path
