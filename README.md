@@ -36,26 +36,29 @@ typical shapes, not observed quotes, and the app labels them as such on screen. 
 and 4% flat rate are assumptions the user can change.
 
 Observed CDS curves come from **S&P Capital IQ Pro** (the instructor allowed professional data
-sources for this project). They are licensed, so they stay in `data/licensed/`, which git ignores:
-the public repo and the deployed app contain no Capital IQ data, so on the deployed app the
-comparison mode shows a "no market data" message (there is no upload). The app shows each file's company, contract, quote type and quote date.
+sources for this project). They are licensed. **They are in this repository, in
+`data/licensed/`, with the instructor's written permission and for educational use only**
+[team: date and form of the permission, e.g. "email of 2026-12-04"]. The folder's own
+[`README.md`](data/licensed/README.md) carries the disclaimer; the app shows it at the top of
+every page, and every CSV download button is labelled "educational use only". The app shows each file's company, contract, quote type and quote date.
 Capital IQ "Conventional Spread" quotes are converted from upfront prices (100 bp running coupon)
 with a flat hazard curve and 40% recovery; the app treats them as par spreads.
 `tests/fixtures/synthetic_capiq-layout_cds.csv` copies the export layout with made-up numbers.
 
 | File in `data/` | Source | Date and time saved | Terms of use: can it be public? |
 |---|---|---|---|
-| `licensed/capiq_ai-capex-cds_2026-11-19.csv` (not in repo) | S&P Capital IQ Pro: Sr. Unsecured USD XR14 conventional spread mid (bp) as of 11/19/2026 for MSFT, AMZN, GOOGL, META, ORCL, CRWV (coupon 500), AAPL, TSLA, IBM, INTC; plus a results block (λ, Q, NS RMSE) computed with the same model outside this code base [team: say by whom/what] | 2026-11-20 | No: licensed, kept local |
-| `licensed/capiq_ko-cds_2026-11-19.csv` (not in repo) | S&P Capital IQ Pro: The Coca-Cola Company (NYSE:KO), Sr. Unsecured USD XR14, Coupon 100, Conventional Spread Mid (bp); quotes for 11/19, 10/19 and 8/19/2026 | 2026-11-20 | No: licensed, kept local |
-| `licensed/capiq_sp100-cds_2026-11-19.csv` (not in repo) | S&P Capital IQ Pro: CDS spreads (bp) as of 11/19/2026 at 1Y, 3Y, 5Y, 7Y, 10Y for the 90 S&P 100 companies with quotes (coupon 100, except AMD, GM, MA, NFLX, UBER at 500). The file does not name the contract or quote type [team: confirm, e.g. Sr. Unsecured USD XR14 conventional spread mid]. Used as the peer universe in "Compare companies". | 2026-11-21 | No: licensed, kept local |
-| `licensed/capiq_cds-history-sample_2026-11-19.csv` (not in repo) | S&P Capital IQ Pro: CDS spreads (bp) at 1Y, 3Y, 5Y, 7Y, 10Y for MSFT, ORCL and KO, month-end 11/30/2023 to 10/31/2026 plus 11/19/2026 (37 dates each; coupon 100). Sample of the 3-year history export; contract and quote type not stated in the file [team: confirm]. | 2026-11-21 | No: licensed, kept local |
-| `licensed/capiq_sp100-cds-history_2026-11-19.csv` (not in repo) | S&P Capital IQ Pro: Sr. Unsecured USD XR14, Conventional Spread Mid (bp) at 1Y, 3Y, 5Y, 7Y, 10Y; 91 companies (the 90 S&P 100 names in the snapshot plus CRWV, kept on purpose) × 38 dates (month-ends 10/31/2023 to 10/31/2026, plus 11/19/2026). Coupon on every row (500 for AMD, CRWV, GM, MA, NFLX, UBER; 100 otherwise). Known gaps: CRWV has no quotes before May 2025; BLK's 11/19/2026 row is blank (Capital IQ series ends 10/27/2026). On 11/19/2026, 12 names differ from the snapshot, which held Par Spread Mid for them; MRK differs for no known reason [team: check in Capital IQ]. MRK's 7Y quote is above its 10Y on 32 of 38 dates. Some names repeat or barely change from month to month (e.g. INTU, GD, CRM). Checked by the team's data build report of 11/19/2026. | [team: date saved] | No: licensed, kept local |
+| `licensed/capiq_ai-capex-cds_2026-11-19.csv` | S&P Capital IQ Pro: Sr. Unsecured USD XR14 conventional spread mid (bp) as of 11/19/2026 for MSFT, AMZN, GOOGL, META, ORCL, CRWV (coupon 500), AAPL, TSLA, IBM, INTC; plus a results block (λ, Q, NS RMSE) computed with the same model outside this code base [team: say by whom/what] | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_ko-cds_2026-11-19.csv` | S&P Capital IQ Pro: The Coca-Cola Company (NYSE:KO), Sr. Unsecured USD XR14, Coupon 100, Conventional Spread Mid (bp); quotes for 11/19, 10/19 and 8/19/2026 | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_sp100-cds_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) as of 11/19/2026 at 1Y, 3Y, 5Y, 7Y, 10Y for the 90 S&P 100 companies with quotes (coupon 100, except AMD, GM, MA, NFLX, UBER at 500). The file does not name the contract or quote type [team: confirm, e.g. Sr. Unsecured USD XR14 conventional spread mid]. Used as the peer universe in "Compare companies". | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_cds-history-sample_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) at 1Y, 3Y, 5Y, 7Y, 10Y for MSFT, ORCL and KO, month-end 11/30/2023 to 10/31/2026 plus 11/19/2026 (37 dates each; coupon 100). Sample of the 3-year history export; contract and quote type not stated in the file [team: confirm]. | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_sp100-cds-history_2026-11-19.csv` (not in repo: the file is not in `data/licensed/` [team: add it or remove this row]) | S&P Capital IQ Pro: Sr. Unsecured USD XR14, Conventional Spread Mid (bp) at 1Y, 3Y, 5Y, 7Y, 10Y; 91 companies (the 90 S&P 100 names in the snapshot plus CRWV, kept on purpose) × 38 dates (month-ends 10/31/2023 to 10/31/2026, plus 11/19/2026). Coupon on every row (500 for AMD, CRWV, GM, MA, NFLX, UBER; 100 otherwise). Known gaps: CRWV has no quotes before May 2025; BLK's 11/19/2026 row is blank (Capital IQ series ends 10/27/2026). On 11/19/2026, 12 names differ from the snapshot, which held Par Spread Mid for them; MRK differs for no known reason [team: check in Capital IQ]. MRK's 7Y quote is above its 10Y on 32 of 38 dates. Some names repeat or barely change from month to month (e.g. INTU, GD, CRM). Checked by the team's data build report of 11/19/2026. | [team: date saved] | No: licensed, kept local |
 | `fred_treasury-yields-monthend_2026-11-19.csv` | FRED (Federal Reserve Bank of St. Louis): constant-maturity Treasury yields DGS1, DGS3, DGS5, DGS7, DGS10, **in percent** (bond-equivalent, semiannual compounding), on the same 38 dates as the CDS history. When a date is not a business day (12 of 38), the value is from the last business day before it. The data build report says all 190 values matched a second FRED download. | [team: date saved] | Yes: FRED data is public |
 
 - Save market data as dated files, for example `cboe_spx-options_2026-10-20.csv`, and show the date
   on screen.
 - Licensed data (Bloomberg, FactSet, Risk.net, WRDS, ...) does not go into a public repository or
-  into AI tools. Keep it in `data/licensed/` (ignored by git) and run your code on it yourself.
+  into AI tools without permission. The Capital IQ files above are the exception: committed with
+  the instructor's written permission, for educational use only (see `data/licensed/README.md`).
 - Hypothetical inputs and stress scenarios are fine. Label them as such.
 
 ## Method
@@ -167,7 +170,7 @@ Run `pytest`. Each test compares the code with a number checked independently:
   the same company; a missing tenor is filled from the other file; a disagreement over 0.01 bp
   keeps the first file and is reported.
 - `tests/test_licensed_data.py`: runs only where `data/licensed/capiq_ai-capex-cds_2026-11-19.csv`
-  exists (skipped on GitHub). For all 10 companies, our bootstrapped λ, Q(1-10Y) and 5Y/10Y
+  exists (now in the repo, so it runs everywhere). For all 10 companies, our bootstrapped λ, Q(1-10Y) and 5Y/10Y
   default probabilities match the file's own results block within its 6-decimal rounding (1e-6),
   and the Nelson-Siegel RMSE matches to 0.01 bp for MSFT, ORCL and CRWV. For INTC the file's
   5.38 bp comes from a fit with λ slightly below 0 between quarterly points; ours keeps λ ≥ 0
@@ -190,8 +193,8 @@ New to Streamlit? [`docs/streamlit.md`](docs/streamlit.md) explains how an app w
 reruns from top to bottom on every click), with caching, layout and deployment.
 
 ## Limitations
-- The preset spreads are hypothetical. Observed Capital IQ curves are used only locally, from
-  `data/licensed/`.
+- The preset spreads are hypothetical. Observed Capital IQ curves come from `data/licensed/` and
+  are for educational use only.
 - History lookbacks use one flat r for every past date; rates moved a lot in 2023-2026.
 - Capital IQ conventional spreads are not par spreads (each tenor is converted with its own flat
   hazard curve); treating them as par spreads is an approximation.

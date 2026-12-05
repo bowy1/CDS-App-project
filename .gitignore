@@ -10,8 +10,9 @@ venv/
 .streamlit/secrets.toml
 .env
 
-# Licensed or private data: keep it on your own computer
-data/licensed/
+# Private data: keep it on your own computer.
+# data/licensed/ (S&P Capital IQ) is committed with the instructor's written permission,
+# for educational use only: see data/licensed/README.md.
 data/private/
 
 # OS and editor files

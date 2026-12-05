@@ -25,6 +25,14 @@ LICENSED_DIR = Path(__file__).parent / "data" / "licensed"
 DATA_DIR = Path(__file__).parent / "data"
 RATE_TENOR = 5  # years: the Treasury yield used as each history date's flat risk-free rate
 MODES =("Single curve", "Compare companies vs. universe")
+DATA_DISCLAIMER = (
+    "**For educational purposes only.** The observed CDS quotes in *Compare companies* mode "
+    "come from S&P Capital IQ Pro, a licensed source, and are included with the written "
+    "permission of the MSF 8615 instructor for this class project only. Nothing in this app is "
+    "investment advice; the data may contain errors or stale quotes. Do not copy or reuse the "
+    "data, or downloads made from it, for any other purpose."
+)
+DL_HELP = "Educational use only: may contain S&P Capital IQ data. Not for reuse or redistribution."
 
 
 # ---------------------------------------------------------------- cached computations
@@ -270,7 +278,7 @@ def render_detail(spreads: list, key: str, r_used: float | None = None) -> None:
                "reprices every quote; the 'NS error' column shows what the smooth curve gives up.")
     csv = df.rename(columns={c: f"{c} (decimal)" for c in pct_cols}).to_csv(index=False)
     st.download_button("Download table (CSV)", csv, file_name=f"cds_hazard_{key}.csv",
-                       mime="text/csv", key=f"{key}_dl")
+                       mime="text/csv", key=f"{key}_dl", help=DL_HELP)
 
 
 # ---------------------------------------------------------------- comparison
@@ -436,7 +444,8 @@ def render_history(src: dict, picked: list, focus) -> None:
         st.caption(f"No history loaded for: {', '.join(short)} (one quote date only).")
     st.download_button("Download history table (CSV, both horizons)",
                        pd.DataFrame.from_dict(export, orient="index").to_csv(),
-                       file_name="cds_default_prob_history.csv", mime="text/csv", key="hist_dl")
+                       file_name="cds_default_prob_history.csv", mime="text/csv", key="hist_dl",
+                       help=DL_HELP)
 
 
 def rate_sentence(rate_of: dict, src: dict) -> str:
@@ -501,8 +510,8 @@ def render_compare(curves: list, labels: list) -> None:
     st.info(
         f"**Observed market data** from S&P Capital IQ Pro: **{n} companies** in *{uname}* with "
         f"usable 1–10Y CDS quotes (quote date{'s' if len(dates) > 1 else ''}: "
-        f"{', '.join(f'{d:%Y-%m-%d}' for d in dates)}). Licensed; files stay in "
-        "`data/licensed/`, which is not published. Conventional spreads are treated as par "
+        f"{', '.join(f'{d:%Y-%m-%d}' for d in dates)}). Licensed; included with the "
+        "instructor's written permission, **for educational use only**. Conventional spreads are treated as par "
         f"spreads (an approximation). **Benchmark = {stat} across these {n} companies** of each "
         f"number shown. {rate_sentence(rate_of, src)}", icon="ℹ️",
     )
@@ -697,9 +706,10 @@ def render_compare(curves: list, labels: list) -> None:
     full_out = table.set_index("Company").rename(columns={c: f"{c} (decimal)" for c in pct})
     d1, d2 = st.columns(2)
     d1.download_button("Download comparison (CSV)", out.to_csv(), file_name="cds_comparison.csv",
-                       mime="text/csv", key="cmp_dl")
+                       mime="text/csv", key="cmp_dl", help=DL_HELP)
     d2.download_button(f"Download all {n} companies (CSV)", full_out.to_csv(),
-                       file_name="cds_universe.csv", mime="text/csv", key="uni_dl")
+                       file_name="cds_universe.csv", mime="text/csv", key="uni_dl",
+                       help=DL_HELP)
 
     if focus:
         st.divider()
@@ -717,6 +727,7 @@ st.write(
     "quote exactly but has a staircase shape, and a smooth **Nelson-Siegel** curve, fitted to "
     "all quotes at once, which is smooth but only approximately repriced."
 )
+st.warning(DATA_DISCLAIMER, icon="⚠️")
 
 if mode == MODES[0]:
     preset = next((n for n, v in m.PRESETS.items() if list(map(float, v)) == spreads), None)
@@ -731,9 +742,8 @@ elif curves:
     render_compare(curves, labels)
 else:
     st.info("No market data found. This mode reads the Capital IQ CDS exports saved in "
-            "`data/licensed/` on the team's own computer; that folder is licensed and is not "
-            "published, so the online version of the app has no data for this mode. Use "
-            "*Single curve* to try the model with hypothetical spreads.")
+            "`data/licensed/`, and none could be read. Use *Single curve* to try the model "
+            "with hypothetical spreads.")
 
 with st.expander("How the model works"):
     st.markdown(r"""
