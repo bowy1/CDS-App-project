@@ -4,10 +4,24 @@ The team's working plan. Agents read and update this file, so a new session can 
 the last one stopped. Keep it short; replace old content instead of adding to it.
 
 ## Current goal
-Finish review fixes for the CDS hazard-rate app and track the remaining source-term, permission
-record, and independent-reference confirmations.
+Deliver the requested CDS-app improvements through focused review slices. Scenario/sensitivity,
+data-quality, and chart-accessibility changes are implemented locally on `Aryan-Changes`; the full
+test suite passes.
 
 ## Decisions so far
+- 2026-12-05: User chose focused, staged PRs; scenario inputs are a parallel spread shift plus
+  recovery-rate change; sensitivity is one-way; verify with identities and directional checks.
+- 2026-12-05: Single-curve scenarios keep the current curve as baseline and show spread-only,
+  recovery-only and combined hypothetical cases. The existing GitHub Actions workflow already
+  runs `pytest -q` for pushes and pull requests; verify it rather than duplicate it.
+- 2026-12-05: Stage 1 adds a sensitivity table and spread/hazard/survival overlays. Tests cover
+  spread and recovery direction, UI input changes, and the zero-shock identity. Baseline full suite:
+  168 passed; after Stage 1: 170 passed.
+- 2026-12-05: Stage 2 adds Compare-mode provenance, quote coverage, missing-data, conflict, model
+  exclusion and rate-fallback details. Existing source selection and fallback behavior are retained.
+- 2026-12-05: Stage 3 darkens chart colors and adds line/marker distinctions. App tests inspect
+  rendered Plotly specs and enforce at least 3:1 contrast for meaningful strokes against white
+  (WCAG 2.2 SC 1.4.11). Full suite: 171 passed.
 - 2026-11-20: Model in `cds_model.py`, UI in `app.py`, tests in `tests/test_model.py` (repo template
   layout instead of a `cds_hazard/` subfolder). Math was compared with the JS prototype
   `reference_app.html`, which is not tracked.
@@ -47,18 +61,17 @@ record, and independent-reference confirmations.
   (BLK: series ends 10/27/2026).
 - 2026-12-05: Keep the S&P 100 snapshot and history sample in Compare mode per user choice, with a
   visible warning because their contract/quote type is not stated. User confirmed public-hosting
-  permission; original written-permission record still needs to be documented. Prototype targets
-  remain regression-only until their source is available.
+  permission; the original Course/LMS record is documented in `data/licensed/README.md`.
+  Prototype targets remain regression-only until their source is available.
 
 ## Next steps
-1. Verify the contract and quote type for the S&P 100 snapshot and history sample; the app warns
-   and includes these files until their terms are confirmed.
-2. Record the original instructor permission document's date and form in `data/licensed/README.md`.
-3. Obtain the cited prototype/reference or independently sourced expected values; prototype targets
-   remain regression-only and are not independent evidence.
-4. Add the textbook citation and complete team member/own-commit details. Add the live URL after
-   deployment.
-5. Run a fresh critic review and examiner practice at the next milestone; log the evidence.
+1. Review the complete branch diff before creating a PR; no commit or push has been made.
+2. Confirm the existing push/PR GitHub Actions workflow on GitHub; local tests alone do not prove
+   the hosted action ran.
+3. Verify quote/contract types where possible and seek an independent CDS benchmark; team-supplied
+   prototype targets remain regression-only until their source is available.
+4. Add the textbook citation and complete team member/own-commit details. Run a fresh critic review
+   and examiner practice at the milestone.
 
 ## Open questions
 - Remove the template Black-Scholes files, or keep them?

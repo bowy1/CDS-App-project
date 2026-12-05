@@ -109,6 +109,12 @@ def test_missing_tenor_raises(curve):
         curve.model_spreads("2026-10-19")
 
 
+def test_missing_model_tenors_identifies_incomplete_quote_date(curve):
+    # [DATA] The synthetic fixture's 10/19/2026 column has a blank 7Y quote; 11/19 is complete.
+    assert curve.missing_model_tenors("2026-10-19") == [7.0]
+    assert curve.missing_model_tenors("2026-11-19") == []
+
+
 def test_unknown_date_raises(curve):
     with pytest.raises(ValueError, match="no quotes"):
         curve.model_spreads("2020-01-01")

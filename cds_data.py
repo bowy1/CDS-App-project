@@ -72,18 +72,25 @@ class CdsCurveFile:
         """Quote dates in the file, newest first."""
         return sorted(self.spreads.columns, reverse=True)
 
+    def missing_model_tenors(self, date=None) -> list[float]:
+        """Return required model tenors (years) with missing spreads on quote date `date`."""
+        date = self.dates[0] if date is None else pd.Timestamp(date)
+        if date not in self.spreads.columns:
+            raise ValueError(f"{self.label}: no quotes on {date:%Y-%m-%d}")
+        col = self.spreads[date]
+        return [float(T) for T in MATURITIES
+                if T not in col.index or pd.isna(col.get(float(T)))]
+
     def model_spreads(self, date=None) -> list[float]:
         """Spreads in bp for the model tenors (1, 3, 5, 7, 10 years) on `date` (default: newest).
 
         Raises ValueError if the date is not in the file or a model tenor is missing.
         """
         date = self.dates[0] if date is None else pd.Timestamp(date)
-        if date not in self.spreads.columns:
-            raise ValueError(f"{self.label}: no quotes on {date:%Y-%m-%d}")
+        missing = self.missing_model_tenors(date)
         col = self.spreads[date]
-        missing = [T for T in MATURITIES if T not in col.index or pd.isna(col.get(float(T)))]
         if missing:
-            raise ValueError(f"{self.label}: missing {', '.join(f'{T}Y' for T in missing)} "
+            raise ValueError(f"{self.label}: missing {', '.join(f'{T:g}Y' for T in missing)} "
                              f"spread on {date:%Y-%m-%d}")
         return [float(col[float(T)]) for T in MATURITIES]
 
