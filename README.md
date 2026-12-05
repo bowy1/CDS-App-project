@@ -2,7 +2,7 @@
 
 MSF 8615 Derivatives, Villanova University · Team: benhennig (other members to be added by team)
 
-**Live app:** Not deployed yet.
+**Live app:** [https://cds-proj.streamlit.app/](https://cds-proj.streamlit.app/)
 
 ## The question
 What default risk is the CDS market pricing in? Given a term structure of CDS spreads and a
@@ -39,7 +39,7 @@ and 4% flat rate are assumptions the user can change.
 Observed CDS curves come from **S&P Capital IQ Pro**. They are licensed and included in
 `data/licensed/` with the instructor's written permission for educational use. The team confirmed
 on 2026-12-05 that this permission covers public hosting and data-derived downloads; the original
-permission record (date and form) still needs to be documented in
+permission is recorded as a Course/LMS document dated 2026-11-30 in
 [`data/licensed/README.md`](data/licensed/README.md). Every page shows an educational-use notice;
 Compare mode adds the licensing and quote-convention notices, and CSV downloads are labelled for
 educational use only. The data-source list shows each company's available contract, quote type,
@@ -203,9 +203,9 @@ reruns from top to bottom on every click), with caching, layout and deployment.
 
 ## Deploy on Streamlit Community Cloud
 The team confirmed on 2026-12-05 that the instructor's written permission covers internet hosting
-and displaying or downloading the Capital IQ data. Before deployment, record the original
-permission document's date and form in `data/licensed/README.md`. The app automatically reads
-files in `data/licensed/` and offers data-derived CSV downloads.
+and displaying or downloading the Capital IQ data. The original Course/LMS permission document,
+dated 2026-11-30, is recorded in `data/licensed/README.md`. The app automatically reads files in
+`data/licensed/` and offers data-derived CSV downloads.
 1. Push this repository to GitHub.
 2. Sign in at [share.streamlit.io](https://share.streamlit.io/) with the GitHub account that can
    access this repository, then choose **Create app**.

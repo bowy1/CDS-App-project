@@ -7,7 +7,7 @@ licenses this data; it is not public data.
   (Derivatives, Villanova University) instructor**, solely for **educational purposes** as part
   of this class project. The team confirmed on 2026-12-05 that permission covers public internet
   hosting and displaying or downloading the data. The original permission document's date and
-  form still need to be recorded here.
+  form are recorded as a Course/LMS document dated 2026-11-30.
 - They are **not investment advice** and may contain errors, gaps or stale quotes. Do not rely on
   them for any trading, investment or credit decision.
 - Do not copy, redistribute or reuse these files, or data taken from them, outside the educational
