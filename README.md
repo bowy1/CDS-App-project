@@ -187,16 +187,29 @@ Independent checks include hand algebra, identities, dated data facts, and alter
   - **What the tests cannot establish:** matching the same-model results block confirms regression
     behavior, not correctness. No test compares against observed market prices or a commercial CDS
     pricer; the missing prototype prevents tracing the team-supplied targets.
+- `tests/test_quantlib_crosscheck.py`: an independent QuantLib 1.44 midpoint-engine check compares
+  fair spreads for a synthetic flat-hazard curve with the app's quarterly model, then checks that
+  bootstrapping those spreads recovers the input hazard and survival curve. It validates the
+  implementation under matched 90-day ACT/360 conventions, not Capital IQ data or market quotes.
 
-The agent skill in `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
+GitHub Actions installs `requirements-test.txt` (the app requirements plus the pinned QuantLib test
+dependency) and runs `pytest -q` on every push and pull request. The deployed app uses
+`requirements.txt` and does not depend on QuantLib. The agent skill in
+`.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
 
 ## How to run
 In a GitHub Codespace, or in VS Code on your laptop (first follow
 [`docs/local-setup.md`](docs/local-setup.md); this also works where Codespaces are blocked):
+
+For an app-only demo, install the app dependencies and run Streamlit:
 ```
 pip install -r requirements.txt
-pytest
 streamlit run app.py
+```
+To run the full test suite, including the QuantLib cross-check, install the test dependencies:
+```
+pip install -r requirements-test.txt
+pytest
 ```
 New to Streamlit? [`docs/streamlit.md`](docs/streamlit.md) explains how an app works (the script
 reruns from top to bottom on every click), with caching, layout and deployment.
