@@ -4,10 +4,15 @@ The team's working plan. Agents read and update this file, so a new session can 
 the last one stopped. Keep it short; replace old content instead of adding to it.
 
 ## Current goal
-Finish review fixes for the CDS hazard-rate app and track the remaining source-term, permission
-record, and independent-reference confirmations.
+Add an independent QuantLib pricing cross-check on `quantlib-cross-check`, separate from open
+PR #1. Wait until PR #1 is merged before opening this as its own PR.
 
 ## Decisions so far
+- 2026-12-06: User approved a test-only QuantLib 1.44 dependency in `requirements-test.txt`; the
+  app's `requirements.txt` stays unchanged. CI installs the test requirements. The cross-check uses
+  synthetic flat-hazard inputs and matched 90-day ACT/360 midpoint conventions; it validates
+  implementation math, not market quotes. Local suite: 169 passed on Python 3.13. Hosted CI is
+  pending a push.
 - 2026-11-20: Model in `cds_model.py`, UI in `app.py`, tests in `tests/test_model.py` (repo template
   layout instead of a `cds_hazard/` subfolder). Math was compared with the JS prototype
   `reference_app.html`, which is not tracked.
@@ -47,18 +52,17 @@ record, and independent-reference confirmations.
   (BLK: series ends 10/27/2026).
 - 2026-12-05: Keep the S&P 100 snapshot and history sample in Compare mode per user choice, with a
   visible warning because their contract/quote type is not stated. User confirmed public-hosting
-  permission; original written-permission record still needs to be documented. Prototype targets
-  remain regression-only until their source is available.
+  permission; README records the original Course/LMS permission document date and form. Prototype
+  targets remain regression-only until their source is available.
 
 ## Next steps
 1. Verify the contract and quote type for the S&P 100 snapshot and history sample; the app warns
    and includes these files until their terms are confirmed.
-2. Record the original instructor permission document's date and form in `data/licensed/README.md`.
-3. Obtain the cited prototype/reference or independently sourced expected values; prototype targets
-   remain regression-only and are not independent evidence.
-4. Add the textbook citation and complete team member/own-commit details. Add the live URL after
-   deployment.
-5. Run a fresh critic review and examiner practice at the next milestone; log the evidence.
+2. Obtain an independent CDS market benchmark or worked example; QuantLib only cross-checks the
+   pricing implementation under synthetic matched conventions.
+3. Add the textbook citation and complete team member/own-commit details; verify the deployed URL.
+4. After PR #1 merges, review and open the separate QuantLib PR, then confirm hosted CI passes.
+5. Run examiner practice at the next milestone and log the evidence.
 
 ## Open questions
 - Remove the template Black-Scholes files, or keep them?
