@@ -312,6 +312,24 @@ def test_history_accepts_us_dates():
     assert c.dates == [pd.Timestamp("2026-11-19")]
 
 
+def test_history_reads_contract_and_quote_type_from_source_line():
+    # [REF] the data itself: made-up rows under a Source line in the same form as the
+    # one-company-per-row export; the terms it states are kept, so no warning is raised
+    from cds_data import parse_capiq_history
+    text = ("Source: S&P Capital IQ Pro, Credit Default Swaps, Sr. Unsecured USD XR14, "
+            "Conventional Spread Mid (bps), month-end history. Recovery 40%.\n\n"
+            "Date,Company,Ticker,Coupon,1Y,5Y\n2026-10-31,Acme,AAA,500,10,30\n"
+            "2026-11-30,Acme,AAA,500,11,31\n")
+    c, = parse_capiq_history(text, "h.csv")
+    assert c.contract == "Sr. Unsecured USD XR14, coupon 500 bp"
+    assert c.quote_type == "Conventional Spread Mid (bps)"
+    assert quote_metadata_warnings({"h.csv": [c]}) == []
+    # Without a Source line the terms stay unknown, as before
+    bare, = parse_capiq_history(text.split("\n\n", 1)[1], "bare.csv")
+    assert (bare.contract, bare.quote_type) == ("coupon 500 bp", "")
+    assert quote_metadata_warnings({"bare.csv": [bare]}) != []
+
+
 @pytest.mark.parametrize("text, msg", [
     ("Date,Ticker,Coupon\n2026-11-19,AAA,100\n", "tenor columns"),
     ("Date,Ticker,1Y,5Y\n19 Nov 2026,AAA,10,30\n", "dates must be"),
@@ -385,17 +403,27 @@ def test_latest_complete_date_none_when_no_full_curve(curve):
 
 
 # ---------------------------------------------------------------- FRED Treasury file (public)
-TREASURY = Path(__file__).parent.parent / "data" / "fred_treasury-yields-monthend_2026-11-19.csv"
+TREASURY = Path(__file__).parent.parent / "data" / "fred_treasury-yields-quotedates_2026-12-06.csv"
 
 
 def test_treasury_file_reads_every_date_and_tenor():
-    # [REF] the data itself: 38 dates, 5 tenors, values in percent as in the file
+    # [REF] the data itself: 41 dates, 5 tenors, values in percent as in the file
     from cds_data import parse_treasury
     t = parse_treasury(TREASURY)
-    assert t.shape == (38, 5) and list(t.columns) == [1.0, 3.0, 5.0, 7.0, 10.0]
-    assert t.index[0] == pd.Timestamp("2023-10-31") and t.index[-1] == pd.Timestamp("2026-11-19")
-    assert t.loc["2026-11-19", 5.0] == 4.86 and t.loc["2023-10-31", 1.0] == 5.44
-    assert t.notna().all().all() and t.index.is_monotonic_increasing
+    assert t.shape == (41, 5) and list(t.columns) == [1.0, 3.0, 5.0, 7.0, 10.0]
+    assert t.index[0] == pd.Timestamp("2023-10-31") and t.index[-1] == pd.Timestamp("2026-12-06")
+    assert t.loc["2026-12-06", 5.0] == 4.85 and t.loc["2023-10-31", 1.0] == 5.44
+    assert t.notna().all().all() and t.index.is_monotonic_increasing and t.index.is_unique
+
+
+def test_treasury_file_has_a_row_for_each_weekend_cds_quote_date():
+    # [REF] the data itself: the three CDS quote dates fall on a weekend (Sat, Sat, Sun); the
+    # file has a row for each, so the rate is that row's value, not an earlier date's
+    from cds_data import parse_treasury, treasury_yield_on
+    t = parse_treasury(TREASURY)
+    for d, y5 in (("2025-12-06", 3.72), ("2026-06-06", 4.29), ("2026-12-06", 4.85)):
+        assert pd.Timestamp(d).day_of_week >= 5
+        assert treasury_yield_on(t, d) == y5
 
 
 def test_treasury_yield_on_exact_earlier_and_too_old():

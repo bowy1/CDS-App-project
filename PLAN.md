@@ -4,10 +4,22 @@ The team's working plan. Agents read and update this file, so a new session can 
 the last one stopped. Keep it short; replace old content instead of adding to it.
 
 ## Current goal
-Add an independent QuantLib pricing cross-check on `quantlib-cross-check`, separate from open
-PR #1. Wait until PR #1 is merged before opening this as its own PR.
+Data refresh (2026-12-08): Capital IQ snapshot of 12/06/2025, 06/06/2026, 12/06/2026 plus a
+monthly history (10/31/2023-12/06/2026) replace the 11/19/2026 files. Pushed 2026-12-08.
+Open: confirm weekend quote dates in Capital IQ; decide on CRM / INTU / LUMN (stale or extreme).
 
 ## Decisions so far
+- 2026-12-08: Replaced all old Capital IQ files (AI-capex, KO, S&P 100 snapshot, history sample)
+  and the FRED month-end file with: `capiq_sp100-cds_<date>.csv` ×3 (89 names),
+  `capiq_ai-highrisk-cds_<date>.csv` ×3 (CRWV, LUMN), `fred_treasury-yields-quotedates_2026-12-06.csv`
+  (41 dates, identical to the old file on its 38). Linde (EUR), SoftBank (JPY, 35% R) and T-Mobile
+  (quotes end 9/16/2025) go in `data/licensed/extra/`, not loaded. The AI-capex results-block
+  regression test was dropped with its file; `tests/test_licensed_data.py` now checks the new files.
+  Same day: added `capiq_sp100-cds-history_2026-12-06.csv` (91 names × the 41 FRED dates), so 3Y
+  lookbacks work again. `parse_capiq_history` now reads contract and quote type from a Source line.
+  History equals the snapshots on 268 of 273 company-dates; exceptions MRK (all 3) and BLK (2 blank).
+  Team decision: snapshot MRK rows replaced with history values; BLK rows removed from the two
+  older snapshots (blank rows make the table reader reject the file).
 - 2026-12-06: User approved a test-only QuantLib 1.44 dependency in `requirements-test.txt`; the
   app's `requirements.txt` stays unchanged. CI installs the test requirements. The cross-check uses
   synthetic flat-hazard inputs and matched 90-day ACT/360 midpoint conventions; it validates

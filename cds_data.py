@@ -248,6 +248,8 @@ def parse_capiq_history(data, file_name: str = "") -> list[CdsCurveFile]:
 
     Rows are grouped by Ticker (else Company); each company becomes one curve whose spreads
     table has one column per quote date, the same shape as parse_capiq_cds returns.
+    An optional 'Source: ...' line above the header, in the same comma-separated form as the
+    one-company-per-row table, supplies the contract and quote type.
     Spreads in bp; dates YYYY-MM-DD or MM/DD/YYYY; blank cells become NaN.
     Raises ValueError for missing Date/tenor columns, unreadable dates, non-numeric or negative
     spreads, or the same company listed twice on one date.
@@ -259,6 +261,11 @@ def parse_capiq_history(data, file_name: str = "") -> list[CdsCurveFile]:
     if start is None:
         raise ValueError(f"{where}: no 'Date,...' header row")
     source = next((ln.strip() for ln in lines[:start] if ln.strip()), "")
+    # Contract and quote type from a comma-separated source line, when present (as in
+    # parse_capiq_table); without one both stay unknown and quote_metadata_warnings says so
+    parts = [p.strip() for p in source.split(" as of")[0].split(",")]
+    src_contract = next((p for p in parts if re.search(r"unsecured|subordinated|XR|MR|CR", p)), "")
+    quote_type = next((p for p in parts if "spread" in p.lower()), "")
     table = pd.read_csv(io.StringIO("\n".join(lines[start:])), dtype=str).dropna(how="all")
     table.columns = [c.strip() for c in table.columns]
     tenor_cols = [c for c in table.columns if _TENOR_RE.match(c)]
@@ -286,12 +293,13 @@ def parse_capiq_history(data, file_name: str = "") -> list[CdsCurveFile]:
                                columns=list(rows["Date"])).sort_index()
         spreads = spreads[sorted(spreads.columns)]
         _check_spreads(spreads, f"{where}: {name}")
-        contract = ""
+        contract = src_contract
         if coupon_col:
             coupons = sorted({c.strip() for c in rows[coupon_col].dropna()})
-            contract = f"coupon {'/'.join(coupons)} bp" if coupons else ""
+            if coupons:
+                contract = f"{src_contract}, coupon {'/'.join(coupons)} bp".lstrip(", ")
         entity = rows["Company"].iloc[0] or name
-        curves.append(CdsCurveFile(entity, rows["Ticker"].iloc[0], contract, "", source,
+        curves.append(CdsCurveFile(entity, rows["Ticker"].iloc[0], contract, quote_type, source,
                                    spreads, file_name))
     return curves
 

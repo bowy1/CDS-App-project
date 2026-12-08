@@ -1,0 +1,92 @@
+Source: S&P Capital IQ Pro, Credit Default Swaps, Sr. Unsecured USD XR14, Conventional Spread Mid (bps), as of 12/06/2026. S&P 100 constituents with quotes. End-of-day composite mid from the CDS Curves chart (Display: Conv Spread Mid; anchor date 12/06/2026, 6 months ago and 1 year ago), pulled 2026-12-07. Primary contract SNRFOR USD XR14; recovery 40%.
+
+Company,Ticker,Coupon (bp),1Y,3Y,5Y,7Y,10Y
+Apple Inc.,AAPL,100,19.141,30.914,44.742,54.974,60.423
+AbbVie Inc.,ABBV,100,9.433,19.417,32.046,44.281,57.165
+Abbott Laboratories,ABT,100,12.407,23.069,39.890,69.633,97.901
+Adobe Inc.,ADBE,100,14.833,31.718,51.390,65.972,78.509
+"Applied Materials, Inc.",AMAT,100,9.693,19.587,29.142,43.699,60.900
+"Advanced Micro Devices, Inc.",AMD,500,56.272,105.151,142.089,161.035,175.913
+Amgen Inc.,AMGN,100,7.999,16.370,25.749,37.642,53.415
+American Tower Corporation,AMT,100,28.718,45.836,58.564,74.593,82.936
+"Amazon.com, Inc.",AMZN,100,41.861,74.242,92.156,105.442,117.658
+Broadcom Inc.,AVGO,100,72.371,141.622,179.750,210.562,225.494
+American Express Company,AXP,100,9.489,18.572,28.796,40.435,51.303
+The Boeing Company,BA,100,34.082,54.715,75.552,97.926,110.641
+Bank of America Corporation,BAC,100,34.688,48.063,66.167,79.359,91.537
+Booking Holdings Inc.,BKNG,100,14.533,31.199,52.056,69.639,85.750
+"BlackRock, Inc.",BLK,100,19.253,35.951,54.684,68.528,80.345
+Bristol-Myers Squibb Company,BMY,100,8.561,16.788,27.849,40.835,54.970
+The Bank of New York Mellon Corporation,BNY,100,19.542,36.314,55.716,70.455,83.604
+Berkshire Hathaway Inc.,BRK.B,100,8.214,13.404,19.333,25.990,35.085
+Citigroup Inc.,C,100,35.076,49.294,66.493,80.986,92.770
+Caterpillar Inc.,CAT,100,6.889,14.450,23.652,35.669,47.545
+Comcast Corporation,CMCSA,100,29.142,54.264,84.106,101.125,117.571
+Capital One Financial Corporation,COF,100,24.925,45.736,69.500,92.413,108.879
+ConocoPhillips,COP,100,8.750,17.250,28.250,44.077,52.325
+Costco Wholesale Corporation,COST,100,8.804,19.453,34.958,43.459,53.297
+"Salesforce, Inc.",CRM,100,47.048,70.557,119.938,119.974,119.976
+"Cisco Systems, Inc.",CSCO,100,11.788,26.920,42.571,51.572,62.318
+CVS Health Corporation,CVS,100,15.585,33.839,56.202,75.888,91.019
+Chevron Corporation,CVX,100,11.194,23.357,36.780,47.780,54.934
+Deere & Company,DE,100,5.675,12.010,20.340,31.497,44.876
+Danaher Corporation,DHR,100,7.578,17.309,28.689,40.894,50.511
+The Walt Disney Company,DIS,100,13.258,21.820,32.604,42.174,52.330
+Duke Energy Corporation,DUK,100,19.082,41.643,64.811,84.360,107.734
+Emerson Electric Co.,EMR,100,12.311,26.229,40.729,52.634,67.200
+FedEx Corporation,FDX,100,10.149,19.446,32.418,49.674,66.884
+General Dynamics Corporation,GD,100,6.933,16.483,30.812,44.708,56.683
+General Electric Company,GE,100,4.819,9.216,18.000,30.515,45.020
+"Gilead Sciences, Inc.",GILD,100,18.177,28.741,39.694,54.424,64.462
+General Motors Company,GM,500,29.607,61.546,102.799,138.791,160.348
+Alphabet Inc.,GOOGL,100,33.812,63.030,92.501,107.183,119.697
+"The Goldman Sachs Group, Inc.",GS,100,33.218,47.392,66.143,78.958,91.927
+"The Home Depot, Inc.",HD,100,7.905,14.694,23.095,31.789,43.227
+International Business Machines Corporation,IBM,100,18.757,40.030,65.097,79.752,92.567
+Intel Corporation,INTC,100,45.871,87.283,140.716,157.318,172.315
+Intuit Inc.,INTU,100,14.720,37.248,61.494,81.488,101.478
+Johnson & Johnson,JNJ,100,3.754,5.900,10.001,18.750,30.250
+JPMorgan Chase & Co.,JPM,100,24.933,35.008,47.490,59.987,72.113
+The Coca-Cola Company,KO,100,11.580,21.489,32.667,42.182,53.377
+Eli Lilly and Company,LLY,100,8.897,19.646,35.333,48.400,62.500
+Lockheed Martin Corporation,LMT,100,5.942,11.697,18.835,28.032,39.145
+"Lowe's Companies, Inc.",LOW,100,9.040,19.006,30.073,41.925,52.474
+Lam Research Corporation,LRCX,100,17.539,37.516,60.831,78.143,93.043
+Mastercard Incorporated,MA,500,17.986,28.598,43.607,58.805,69.772
+McDonald's Corporation,MCD,100,7.670,13.694,22.340,31.920,43.015
+"Mondelez International, Inc.",MDLZ,100,11.181,19.997,31.612,45.593,61.496
+"Meta Platforms, Inc.",META,100,36.094,77.057,117.307,141.787,157.840
+3M Company,MMM,100,12.537,29.424,46.765,57.904,71.356
+"Altria Group, Inc.",MO,100,9.405,20.508,33.957,48.830,65.107
+"Merck & Co., Inc.",MRK,100,8.005,19.894,36.489,53.568,65.589
+Morgan Stanley,MS,100,35.664,51.521,70.352,85.231,97.082
+Microsoft Corporation,MSFT,100,16.007,29.039,48.016,62.112,71.571
+"Micron Technology, Inc.",MU,100,23.232,50.982,82.406,104.541,121.829
+"NextEra Energy, Inc.",NEE,100,22.926,41.360,70.251,88.078,103.728
+"Netflix, Inc.",NFLX,500,21.941,36.760,55.873,67.864,77.437
+"ServiceNow, Inc.",NOW,100,19.391,41.487,67.304,86.497,103.027
+NVIDIA Corporation,NVDA,100,72.692,110.369,135.590,151.774,170.381
+Oracle Corporation,ORCL,100,156.494,312.806,397.608,434.924,450.920
+"PepsiCo, Inc.",PEP,100,7.759,18.791,37.026,53.049,65.883
+Pfizer Inc.,PFE,100,9.136,17.379,27.853,37.940,52.954
+The Procter & Gamble Company,PG,100,7.916,12.584,18.204,26.779,36.330
+Philip Morris International Inc.,PM,100,20.394,45.598,69.637,90.316,113.865
+QUALCOMM Incorporated,QCOM,100,17.297,36.998,59.987,77.055,91.742
+RTX Corporation,RTX,100,6.191,13.244,21.830,32.793,41.196
+Starbucks Corporation,SBUX,100,16.540,36.417,60.522,79.867,96.138
+The Charles Schwab Corporation,SCHW,100,22.445,48.633,74.857,97.010,123.295
+The Southern Company,SO,100,14.709,32.756,46.753,60.117,74.022
+AT&T Inc.,T,100,45.565,68.098,94.801,113.168,128.887
+Thermo Fisher Scientific Inc.,TMO,100,21.881,38.104,58.219,78.060,105.489
+"Tesla, Inc.",TSLA,100,80.520,156.765,210.727,233.269,243.993
+Texas Instruments Incorporated,TXN,100,15.176,32.452,52.585,67.512,80.347
+"Uber Technologies, Inc.",UBER,500,23.304,40.306,68.167,91.625,108.700
+UnitedHealth Group Incorporated,UNH,100,22.286,38.871,58.502,74.836,86.867
+Union Pacific Corporation,UNP,100,3.147,6.152,10.250,19.092,30.532
+"United Parcel Service, Inc.",UPS,100,6.991,12.715,20.250,32.048,44.198
+U.S. Bancorp,USB,100,23.607,39.647,58.270,69.450,77.025
+Visa Inc.,V,100,18.076,32.737,48.847,60.999,71.735
+Verizon Communications Inc.,VZ,100,43.200,65.867,94.716,113.406,131.124
+Wells Fargo & Company,WFC,100,31.041,45.184,63.267,76.295,88.829
+Walmart Inc.,WMT,100,10.243,18.437,26.880,34.541,41.525
+ExxonMobil Holdings Corporation,XOM,100,10.526,23.068,38.143,50.108,60.055

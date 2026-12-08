@@ -46,18 +46,20 @@ educational use only. The data-source list shows each company's available contra
 and quote date; missing source fields are identified explicitly.
 Capital IQ "Conventional Spread" quotes are converted from upfront prices (100 bp running coupon)
 with a flat hazard curve and 40% recovery; the app treats them as par spreads.
-The S&P 100 snapshot and history sample do not identify their contract and/or quote type. They
-remain in Compare mode, but the app warns that the universe benchmark and rankings may not be
-comparable until those terms are verified.
+All seven files the app reads state the same contract and quote type (Sr. Unsecured USD XR14,
+Conventional Spread Mid), so the app shows no quote-convention warning for them; it still warns
+if a file leaves these terms out or uses a different contract. Three curves on other conventions
+are kept in `data/licensed/extra/`, which the app does not read. The history file gives monthly
+quotes from 10/31/2023, so both the 12-month and the 3-year lookbacks are filled.
 `tests/fixtures/synthetic_capiq-layout_cds.csv` copies the export layout with made-up numbers.
 
 | File in `data/` | Source | Date and time saved | Terms of use: can it be public? |
 |---|---|---|---|
-| `licensed/capiq_ai-capex-cds_2026-11-19.csv` | S&P Capital IQ Pro: Sr. Unsecured USD XR14 conventional spread mid (bp) as of 11/19/2026 for MSFT, AMZN, GOOGL, META, ORCL, CRWV (coupon 500), AAPL, TSLA, IBM, INTC; plus a results block computed with the same model outside this code base (regression check, not an independent reference) | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
-| `licensed/capiq_ko-cds_2026-11-19.csv` | S&P Capital IQ Pro: The Coca-Cola Company (NYSE:KO), Sr. Unsecured USD XR14, Coupon 100, Conventional Spread Mid (bp); quotes for 11/19, 10/19 and 8/19/2026 | 2026-11-20 | Yes, with the instructor's written permission: educational use only |
-| `licensed/capiq_sp100-cds_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) as of 11/19/2026 at 1Y, 3Y, 5Y, 7Y, 10Y for the 90 S&P 100 companies with quotes (coupon 100, except AMD, GM, MA, NFLX, UBER at 500). Contract and quote type are not stated in the file. Included in Compare mode with an on-screen comparability warning. | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
-| `licensed/capiq_cds-history-sample_2026-11-19.csv` | S&P Capital IQ Pro: CDS spreads (bp) at 1Y, 3Y, 5Y, 7Y, 10Y for MSFT, ORCL and KO, month-end 11/30/2023 to 10/31/2026 plus 11/19/2026 (37 dates each; coupon 100). Contract and quote type are not stated in the file. Included in Compare mode with an on-screen comparability warning. | 2026-11-21 | Yes, with the instructor's written permission: educational use only |
-| `fred_treasury-yields-monthend_2026-11-19.csv` | FRED (Federal Reserve Bank of St. Louis): constant-maturity Treasury yields DGS1, DGS3, DGS5, DGS7, DGS10, **in percent** (bond-equivalent, semiannual compounding), on the same 38 dates as the CDS history. When a date is not a business day (12 of 38), the value is from the last business day before it. The data build report says all 190 values matched a second FRED download. | 2026-11-21 | Yes: FRED data is public |
+| `licensed/capiq_sp100-cds_2025-12-06.csv`, `licensed/capiq_sp100-cds_2026-06-06.csv`, `licensed/capiq_sp100-cds_2026-12-06.csv` | S&P Capital IQ Pro, CDS Curves chart (Display: Conv Spread Mid): Sr. Unsecured USD XR14, Conventional Spread Mid (bp) at 1Y, 3Y, 5Y, 7Y, 10Y for the 89 S&P 100 companies with quotes, one file per quote date (12/06/2025, 06/06/2026, 12/06/2026). Coupon 500 bp for AMD, GM, MA, NFLX and UBER, 100 bp otherwise; recovery 40%. All three dates are weekends (Sat, Sat, Sun), so the quotes are presumably the previous business day's end-of-day marks [team: confirm in Capital IQ]. **Edited after export (team decision 2026-12-08), to match the history export:** the MRK row in each file holds the history file's MRK values (as pulled, the snapshots had different MRK quotes, e.g. 5Y 15.01 vs 29.49 bp on 12/06/2025), and the BLK rows were removed from the 12/06/2025 and 06/06/2026 files (the history has no BLK quote on those dates), so those two files list 88 companies. Checked 2026-12-08: no blanks, duplicates or inverted curves; every curve bootstraps on every date. Known oddities, kept in the universe: CRM's 5Y, 7Y and 10Y quotes sit at about 120 bp on 06/06 and 12/06/2026 (a flat end that looks like a cap or fill); INTU's quotes barely change across the three dates (5Y: 61.50, 61.47, 61.49 bp), so they may be stale. | Pulled 2026-12-07 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_ai-highrisk-cds_2025-12-06.csv`, `licensed/capiq_ai-highrisk-cds_2026-06-06.csv`, `licensed/capiq_ai-highrisk-cds_2026-12-06.csv` | Same source, contract and dates: CoreWeave (CRWV, coupon 500 bp) and Lumen Technologies (LUMN, coupon 100 bp), high-risk AI-infrastructure names that are not S&P 100 members, added to the universe on purpose (91 companies in all). | Pulled 2026-12-07 | Yes, with the instructor's written permission: educational use only |
+| `licensed/capiq_sp100-cds-history_2026-12-06.csv` | S&P Capital IQ Pro, same contract and quote type (stated in the file's Source line): one row per company per date for the same 91 companies, on the 41 dates of the FRED file (month-ends 10/31/2023 to 10/31/2026, plus 11/19/2026 and the three snapshot dates). Weekend and holiday dates carry the last business day's mark. Checked 2026-12-08: 3,731 rows, no duplicates, coupons as in the snapshots. As pulled, it agreed exactly with the three snapshot files on 268 of 273 company-dates; the exceptions, MRK on all three dates and BLK on the two older dates, were resolved in favour of this file (see the snapshot row). The history's MRK 5Y hardly moves in 2024-2026 (about 29.5-29.8 bp), so MRK may be stale. Blanks: BLK before 11/19/2026 (one 5Y quote on 10/31/2026), CRWV before 05/2025, LUMN's 5Y-10Y in 2023-2024, MA on 03/31/2025. Oddities kept as exported: INTU unchanged for 19 dates (01/2025-06/2026) and CRM's ~120 bp flat 5Y-10Y since 04/2026; one-month jumps that may be contract changes (AMT 5Y 130.7 to 55.5 bp on 12/06/2025; MMM 49.5 to 23.1 bp on 10/31/2025; AVGO and COF in 03/2024); LUMN above 2,000 bp until 08/2024, and its 07/31/2024 curve (5Y 15,097 bp) cannot be fitted. | Pulled 2026-12-07 | Yes, with the instructor's written permission: educational use only |
+| `licensed/extra/` (3 files, **not read by the app**) | Same source; each curve breaks the universe's convention, so it is kept out: Linde (an S&P 100 member) is quoted only on EUR MM14; SoftBank on JPY CR14, with 35% recovery; T-Mobile's USD XR14 quotes stop on 09/16/2025. See [`data/licensed/extra/README.md`](data/licensed/extra/README.md). | Read 2026-12-07 | Yes, with the instructor's written permission: educational use only |
+| `fred_treasury-yields-quotedates_2026-12-06.csv` | FRED (Federal Reserve Bank of St. Louis): constant-maturity Treasury yields DGS1, DGS3, DGS5, DGS7, DGS10, **in percent** (bond-equivalent, semiannual compounding), on 41 dates: the three CDS quote dates plus the 38 dates of the earlier month-end file (10/31/2023 to 11/19/2026), which it replaces; all 190 values on those 38 dates are identical to that file (checked 2026-12-08). When a date is not a business day, the value is from the last business day before it. | [team: date saved] | Yes: FRED data is public |
 
 - Save market data as dated files, for example `cboe_spx-options_2026-10-20.csv`, and show the date
   on screen.
@@ -148,10 +150,13 @@ Independent checks include hand algebra, identities, dated data facts, and alter
   - The history layout (one row per company per date) is tested the same way with
     `tests/fixtures/synthetic_capiq-history_cds_2026-11-19.csv` (made-up numbers; its 11/19 rows
     equal the IG and Distressed presets, so 5Y survival must be 0.9107 and 0.5414).
-  - **Two exports agree** (`tests/test_licensed_data.py`, skipped without the licensed files):
-    the history sample's 11/19/2026 rows equal the S&P 100 snapshot for MSFT, ORCL and KO.
-  - **Treasury file** (`data/fred_treasury-yields-monthend_2026-11-19.csv`, public): the data
-    itself (38 dates, 5 tenors, values as in the file); the rate on a date is the last FRED
+  - **Licensed files** (`tests/test_licensed_data.py`, skipped without the licensed files): see
+    below.
+  - A history file with a comma-separated Source line takes its contract and quote type from that
+    line, so it raises no quote-convention warning; without one, the terms stay unknown and the
+    warning appears (made-up rows).
+  - **Treasury file** (`data/fred_treasury-yields-quotedates_2026-12-06.csv`, public): the data
+    itself (41 dates, 5 tenors, values as in the file, a row for each weekend CDS quote date); the rate on a date is the last FRED
     date on or before it, at most 7 days earlier; bad headers or values give clear errors.
 - Universe with a company that cannot be fitted (`tests/test_data.py`): it is left out with its
   reason and the other rows equal the table without it (another route); a rate per company
@@ -176,17 +181,22 @@ Independent checks include hand algebra, identities, dated data facts, and alter
 - Combining files (`tests/test_data.py`): dates from two files are joined; NYSE:KO and KO are
   the same company; a missing tenor is filled from the other file; a disagreement over 0.01 bp
   keeps the first file and is reported.
-- `tests/test_app.py`: Streamlit AppTest verifies company and peer selections persist across modes
-  and that unverified quote terms produce an on-screen warning.
-- `tests/test_licensed_data.py`: runs only where `data/licensed/capiq_ai-capex-cds_2026-11-19.csv`
-  exists. For all 10 companies, our bootstrapped λ, Q(1-10Y) and 5Y/10Y
-  default probabilities match the file's own results block within its 6-decimal rounding (1e-6),
-  and the Nelson-Siegel RMSE matches to 0.01 bp for MSFT, ORCL and CRWV. For INTC the file's
-  5.38 bp comes from a fit with λ slightly below 0 between quarterly points; ours keeps λ ≥ 0
-  everywhere and gives 5.40 bp, so the test allows up to 0.03 bp worse (team decision).
-  - **What the tests cannot establish:** matching the same-model results block confirms regression
-    behavior, not correctness. No test compares against observed market prices or a commercial CDS
-    pricer; the missing prototype prevents tracing the team-supplied targets.
+- `tests/test_app.py`: Streamlit AppTest verifies company and peer selections persist across modes,
+  that the current files (which all state their contract) produce no quote-convention warning,
+  and that a company with history back to 2023 gets both 12-month and 3-year history numbers.
+- `tests/test_licensed_data.py`: runs only where the six universe files exist. The data itself:
+  each S&P 100 export has the same 89 companies with 500 bp coupons only for AMD, GM, MA, NFLX and
+  UBER; combined with CRWV and LUMN that is 91 companies, each on all three dates, with no
+  conflicts and no quote-convention warning; four rows (AAPL, KO, ORCL, CRWV) read exactly as in
+  the raw files; the `extra/` curves name a different contract or older dates, and the app does
+  not read that folder. The history file has the 91 companies on exactly the 41 FRED dates; on the
+  three snapshot dates it equals the snapshot files (another export of the same data); this holds
+  as exported for every company except MRK and BLK, whose snapshot rows were edited to match. Identity: for all 91 companies on all three dates, at that date's 5Y
+  Treasury rate, the bootstrap reprices every observed quote within 0.01 bp with no λ floored.
+  The earlier check against the AI-capex file's same-model results block was removed with that
+  file on 2026-12-08.
+  - **What the tests cannot establish:** No test compares against observed market prices or a
+    commercial CDS pricer; the missing prototype prevents tracing the team-supplied targets.
 - `tests/test_quantlib_crosscheck.py`: an independent QuantLib 1.44 midpoint-engine check compares
   fair spreads for a synthetic flat-hazard curve with the app's quarterly model, then checks that
   bootstrapping those spreads recovers the input hazard and survival curve. It validates the

@@ -1,0 +1,5 @@
+Source: S&P Capital IQ Pro, Credit Default Swaps, Sr. Unsecured USD XR14, Conventional Spread Mid (bps), as of 12/06/2026. High-risk AI-infrastructure names (not S&P 100 members). End-of-day composite mid from the CDS Curves chart (Display: Conv Spread Mid; anchor date 12/06/2026, 6 months ago and 1 year ago), pulled 2026-12-07. Primary contract SNRFOR USD XR14; recovery 40%.
+
+Company,Ticker,Coupon (bp),1Y,3Y,5Y,7Y,10Y
+"CoreWeave, Inc.",CRWV,500,943.432,1224.249,1283.388,1365.077,1378.360
+"Lumen Technologies, Inc.",LUMN,100,129.393,284.365,482.200,553.676,626.763
