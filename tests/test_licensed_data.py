@@ -155,11 +155,19 @@ def test_flagged_windows_match_held_marks_in_the_history():
     flags = parse_quote_flags(FLAGS)
     assert set(flags["Ticker"]) <= set(c.ticker for c in parse_capiq_file(HISTORY))
     hist = {c.ticker: c.spreads.T.sort_index() for c in parse_capiq_file(HISTORY)}
-    intu = hist["INTU"].loc["2025-01-31":"2026-02-28"]  # 14 month-ends + 12/06/2025, identical
+    mrk_windows = flags.loc[flags["Ticker"] == "MRK", ["From", "To"]]
+    assert list(mrk_windows.itertuples(index=False, name=None)) == [
+        (pd.Timestamp("2023-10-31"), pd.Timestamp("2024-02-29")),
+        (pd.Timestamp("2024-06-30"), pd.Timestamp("2026-08-31")),
+    ]
+    intu = hist["INTU"].loc["2025-01-31":"2026-02-28"]  # 15 dates: 14 month-ends + 2025-12-06
+    assert pd.Timestamp("2025-12-06") in intu.index
     assert len(intu) == 15 and (intu.max() - intu.min()).max() < 0.001
     assert intu.iloc[0].tolist() == pytest.approx([14.725, 37.25, 61.5, 81.5, 101.5])
     crm = hist["CRM"].loc["2026-04-30":"2026-12-06"]
     assert (crm[3.0] - 70.55).abs().max() < 0.05
     assert (crm[[5.0, 7.0, 10.0]] - 120.0).abs().max().max() < 0.1
+    mrk_early = hist["MRK"].loc["2023-10-31":"2024-02-29", 5.0]
+    assert len(mrk_early) == 5 and mrk_early.between(27.30, 27.80).all()
     mrk = hist["MRK"].loc["2024-06-30":"2026-08-31", 5.0]
     assert mrk.between(29.0, 30.3).all()

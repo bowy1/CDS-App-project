@@ -8,9 +8,11 @@ Data refresh (2026-12-08): Capital IQ snapshot of 12/06/2025, 06/06/2026, 12/06/
 monthly history (10/31/2023-12/06/2026) replace the 11/19/2026 files. Pushed 2026-12-08.
 Weekend dates confirmed in Capital IQ (previous business day's close). MRK confirmed stale
 mid-2024 to 08/2026. Done 2026-12-08: stale-quote flags (INTU, MRK, CRM whole curve) in
-`data/team_stale-quote-flags_2026-12-08.csv`; history leaves flagged dates out and measures a
-company up to its last unflagged date (team choice b); flagged names stay in the averages with
-a marker (choice a). Review the flags at every data refresh.
+`data/team_stale-quote-flags_2026-12-08.csv`; MRK also has a suspected held-mark window from
+10/2023 to 02/2024. INTU's identical run is 15 dates (14 month-ends plus 12/06/2025). History
+leaves flagged dates out and measures a company up to its last unflagged date (team choice b);
+flagged names stay in the averages with a marker (choice a). Review the flags at every data
+refresh.
 Done 2026-12-08: history skips unfittable dates (LUMN 07/31/2024) instead of dropping the company.
 
 ## Decisions so far
