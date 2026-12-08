@@ -142,3 +142,24 @@ def test_extra_curves_use_other_conventions_and_are_not_read_by_the_app():
     assert "USD XR14" in tmobile.contract and max(tmobile.dates) == pd.Timestamp("2025-09-16")
     # The app reads data/licensed/*.csv only (not subfolders)
     assert not any(p.parent == EXTRA for p in LICENSED.glob("*.csv"))
+
+
+FLAGS = DATA / "team_stale-quote-flags_2026-12-08.csv"
+
+
+@pytest.mark.skipif(not (FLAGS.exists() and HISTORY.exists()), reason="flags or history missing")
+def test_flagged_windows_match_held_marks_in_the_history():
+    # [REF] the data itself: each team flag (2026-12-08) must still describe a held mark in the
+    # history export; if a data refresh changes this, the test fails and the flag needs review
+    from cds_data import parse_quote_flags
+    flags = parse_quote_flags(FLAGS)
+    assert set(flags["Ticker"]) <= set(c.ticker for c in parse_capiq_file(HISTORY))
+    hist = {c.ticker: c.spreads.T.sort_index() for c in parse_capiq_file(HISTORY)}
+    intu = hist["INTU"].loc["2025-01-31":"2026-02-28"]  # 14 month-ends + 12/06/2025, identical
+    assert len(intu) == 15 and (intu.max() - intu.min()).max() < 0.001
+    assert intu.iloc[0].tolist() == pytest.approx([14.725, 37.25, 61.5, 81.5, 101.5])
+    crm = hist["CRM"].loc["2026-04-30":"2026-12-06"]
+    assert (crm[3.0] - 70.55).abs().max() < 0.05
+    assert (crm[[5.0, 7.0, 10.0]] - 120.0).abs().max().max() < 0.1
+    mrk = hist["MRK"].loc["2024-06-30":"2026-08-31", 5.0]
+    assert mrk.between(29.0, 30.3).all()

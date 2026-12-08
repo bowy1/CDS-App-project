@@ -56,3 +56,26 @@ def test_history_skips_an_unfittable_date_instead_of_dropping_the_company():
     note = "\n".join(c.value for c in app.caption if "left out of the history" in c.value)
     assert "incomplete curve: 9 dates, 2023-10-31 to 2024-06-30" in note
     assert "2024-07-31: The 5Y spread of 15,097 bp is too high" in note
+
+
+def test_flagged_company_is_marked_and_measured_up_to_its_last_unflagged_date():
+    # [REF] the data itself: the team flags INTU from 12/31/2024 to 12/06/2026, so its newest
+    # unflagged history date is 11/30/2024 (decision 2026-12-08: measure up to that date, keep
+    # INTU in the universe averages with a marker)
+    app = AppTest.from_file(str(APP), default_timeout=150).run()
+    app.segmented_control(key="mode").set_value(COMPARE_MODE).run()
+    app.selectbox(key="main_company_input").set_value("INTU").run()
+
+    assert not app.exception
+    assert any("Team flag" in c.value and "INTU 2024-12-31 to 2026-12-06" in c.value
+               for c in app.caption)
+    assert any("INTU's quote on 2026-12-06 falls in a team-flagged window" in w.value
+               for w in app.warning)
+    table = next(df.value for df in app.dataframe if "Quote flag" in df.value.columns)
+    assert table.loc["INTU", "Quote flag"].startswith("⚠ stale")
+    assert any("91 cos." in i and table.loc[i, "Quote flag"] == "" for i in table.index)
+    note = "\n".join(c.value for c in app.caption if "left out of the history" in c.value)
+    assert "held (stale) mark, team flag: 27 dates, 2024-12-31 to 2026-12-06" in note
+    assert "history measured up to 2024-11-30" in note
+    text = "\n".join(md.value for md in app.markdown)
+    assert "On November 30, 2024 the market priced" in text

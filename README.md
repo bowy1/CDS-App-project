@@ -59,6 +59,7 @@ quotes from 10/31/2023, so both the 12-month and the 3-year lookbacks are filled
 | `licensed/capiq_ai-highrisk-cds_2025-12-06.csv`, `licensed/capiq_ai-highrisk-cds_2026-06-06.csv`, `licensed/capiq_ai-highrisk-cds_2026-12-06.csv` | Same source, contract and dates: CoreWeave (CRWV, coupon 500 bp) and Lumen Technologies (LUMN, coupon 100 bp), high-risk AI-infrastructure names that are not S&P 100 members, added to the universe on purpose (91 companies in all). | Pulled 2026-12-07 | Yes, with the instructor's written permission: educational use only |
 | `licensed/capiq_sp100-cds-history_2026-12-06.csv` | S&P Capital IQ Pro, same contract and quote type (stated in the file's Source line): one row per company per date for the same 91 companies, on the 41 dates of the FRED file (month-ends 10/31/2023 to 10/31/2026, plus 11/19/2026 and the three snapshot dates). Weekend dates (15 of the 41, 1,365 cells) carry the previous business day's close: confirmed in Capital IQ on 2026-12-08, where 1,337 cells equal Capital IQ's calendar-day value and the other 28 (10/31/2026 for 28 names, which have no calendar-day row) use the 10/30 close; no weekend value disagreed. Checked 2026-12-08: 3,731 rows, no duplicates, coupons as in the snapshots. As pulled, it agreed exactly with the three snapshot files on 268 of 273 company-dates; the exceptions, MRK on all three dates and BLK on the two older dates, were resolved in favour of this file (see the snapshot row). **MRK looks like a held (stale) mark from mid-2024 to 08/2026:** Capital IQ's daily 5Y stays within 29.0-32.9 bp and moves about 0.01 bp a day, while pharma peers' month-end 5Y range widely (e.g. PFE 27.6-48.2, ABBV 24.4-58.6 bp); it moves again from 09/2026. A separate Merck curve in Capital IQ (MKCINC-MSDC) moves like its peers but is a different reference entity, so it is not substituted (checked 2026-12-08). Blanks: BLK before 11/19/2026 (one 5Y quote on 10/31/2026), CRWV before 05/2025, LUMN's 5Y-10Y in 2023-2024, MA on 03/31/2025. Oddities kept as exported: INTU unchanged for 19 dates (01/2025-06/2026) and CRM's ~120 bp flat 5Y-10Y since 04/2026; one-month jumps that may be contract changes (AMT 5Y 130.7 to 55.5 bp on 12/06/2025; MMM 49.5 to 23.1 bp on 10/31/2025; AVGO and COF in 03/2024); LUMN above 2,000 bp until 08/2024, and its 07/31/2024 curve (5Y 15,097 bp) cannot be fitted; the app leaves that date (and the 9 incomplete ones) out of LUMN's history and lists them. | Pulled 2026-12-07 | Yes, with the instructor's written permission: educational use only |
 | `licensed/extra/` (3 files, **not read by the app**) | Same source; each curve breaks the universe's convention, so it is kept out: Linde (an S&P 100 member) is quoted only on EUR MM14; SoftBank on JPY CR14, with 35% recovery; T-Mobile's USD XR14 quotes stop on 09/16/2025. See [`data/licensed/extra/README.md`](data/licensed/extra/README.md). | Read 2026-12-07 | Yes, with the instructor's written permission: educational use only |
+| `team_stale-quote-flags_2026-12-08.csv` | The team's own judgment, **not Capital IQ data**: one row per window in which a company's quotes look like a held (stale) mark rather than a traded market (Ticker, From, To, Reason, Checked). INTU 12/31/2024-12/06/2026, MRK 06/30/2024-08/31/2026, CRM 04/30/2026-12/06/2026 (whole curve: its 1Y and 3Y are held too). Based on the history month-ends and Capital IQ's daily 5Y data, checked 2026-12-08. | 2026-12-08 | Yes: team notes (quotes a few licensed values, educational use) |
 | `fred_treasury-yields-quotedates_2026-12-06.csv` | FRED (Federal Reserve Bank of St. Louis): constant-maturity Treasury yields DGS1, DGS3, DGS5, DGS7, DGS10, **in percent** (bond-equivalent, semiannual compounding), on 41 dates: the three CDS quote dates plus the 38 dates of the earlier month-end file (10/31/2023 to 11/19/2026), which it replaces; all 190 values on those 38 dates are identical to that file (checked 2026-12-08). When a date is not a business day, the value is from the last business day before it. | [team: date saved] | Yes: FRED data is public |
 
 - Save market data as dated files, for example `cboe_spx-options_2026-10-20.csv`, and show the date
@@ -114,6 +115,13 @@ still needs to add its textbook citation for CDS valuation and hazard rates.
   missing 1Y-10Y tenor) or cannot be fitted is left out, and the page lists those dates under
   "Quote dates left out of the history"; the company keeps its other dates (e.g. LUMN, whose
   07/31/2024 curve cannot be fitted at R = 40%).
+- **Stale-quote flags (team judgment, decision 2026-12-08):** `data/team_stale-quote-flags_*.csv`
+  lists windows in which a company's quotes look like a held mark (INTU, MRK, CRM). In the
+  history those dates are left out like unfittable ones, and a company whose newest quotes are
+  flagged is measured up to its last unflagged date (INTU: 11/30/2024; CRM: 03/31/2026), which
+  the page states. Flagged companies stay in the universe averages as quoted, marked "⚠ stale
+  (team flag)" in the comparison table, with a warning on the focus company and a caption that
+  labels the flags as a judgment, not Capital IQ data.
 - **Combining files:** the same ticker in several files becomes one curve with all quote dates;
   where two files quote the same date and differ by more than 0.01 bp, the first file (by file
   name) is kept and the app shows a warning.
@@ -184,6 +192,9 @@ Independent checks include hand algebra, identities, dated data facts, and alter
   history gives blanks. A date that cannot be fitted is left out with its reason and the kept
   rows equal the history of the fittable dates alone (another route); no fittable date, no
   dates or a missing rate raise an error.
+- Stale-quote flags (`tests/test_data.py`): made-up rows are read with both window ends included;
+  a missing column, blank ticker or reason, bad date, From after To or overlapping windows give
+  clear errors.
 - Combining files (`tests/test_data.py`): dates from two files are joined; NYSE:KO and KO are
   the same company; a missing tenor is filled from the other file; a disagreement over 0.01 bp
   keeps the first file and is reported.
@@ -191,18 +202,23 @@ Independent checks include hand algebra, identities, dated data facts, and alter
   that the current files (which all state their contract) produce no quote-convention warning,
   and that a company with history back to 2023 gets both 12-month and 3-year history numbers;
   LUMN keeps its history, with its 9 incomplete dates and the unfittable 07/31/2024 listed as
-  left out.
+  left out; INTU is marked as flagged in the caption, the table and its focus warning (the
+  average rows are not), its 27 flagged dates are listed as left out, and its history is
+  measured as of 11/30/2024.
 - `tests/test_licensed_data.py`: runs only where the six universe files exist. The data itself:
-  each S&P 100 export has the same 89 companies with 500 bp coupons only for AMD, GM, MA, NFLX and
-  UBER; combined with CRWV and LUMN that is 91 companies, each on all three dates, with no
-  conflicts and no quote-convention warning; four rows (AAPL, KO, ORCL, CRWV) read exactly as in
+  the S&P 100 exports have 89 companies on 12/06/2026 and the same less BLK (88) on the two older
+  dates, with 500 bp coupons only for AMD, GM, MA, NFLX and UBER; combined with CRWV and LUMN that
+  is 91 companies, each on all three dates except BLK (12/06/2026 only), with no conflicts and
+  no quote-convention warning; four rows (AAPL, KO, ORCL, CRWV) read exactly as in
   the raw files; the `extra/` curves name a different contract or older dates, and the app does
   not read that folder. The history file has the 91 companies on exactly the 41 FRED dates; on the
   three snapshot dates it equals the snapshot files (another export of the same data); this holds
   as exported for every company except MRK and BLK, whose snapshot rows were edited to match. Identity: for all 91 companies on all three dates, at that date's 5Y
   Treasury rate, the bootstrap reprices every observed quote within 0.01 bp with no λ floored.
   The earlier check against the AI-capex file's same-model results block was removed with that
-  file on 2026-12-08.
+  file on 2026-12-08. Each stale-quote flag still matches the history: INTU identical to 0.001 bp
+  on its 15 dates from 01/2025 to 02/2026, CRM's 3Y within 0.05 bp of 70.55 and 5Y-10Y within
+  0.1 bp of 120 since 04/2026, MRK's 5Y within 29.0-30.3 bp from 06/2024 to 08/2026.
   - **What the tests cannot establish:** No test compares against observed market prices or a
     commercial CDS pricer; the missing prototype prevents tracing the team-supplied targets.
 - `tests/test_quantlib_crosscheck.py`: an independent QuantLib 1.44 midpoint-engine check compares
@@ -267,6 +283,9 @@ The app does not need secrets to run. The single-curve mode uses hypothetical sc
   distressed name moves the mean a lot; the median is more robust.
 - Very inverted curves cannot be fitted with λ ≥ 0; the app floors λ and warns rather than
   pretending the quote is repriced.
+- Stale-quote flags are a team judgment at month-end precision. Flagged companies still count in
+  the universe averages, and their current numbers (INTU, CRM) come from held quotes. The flags
+  must be reviewed whenever the data is refreshed (a test fails if a window no longer matches).
 
 ## AI use
 AI assisted code review and targeted implementation; see [`AI_LOG.md`](AI_LOG.md).

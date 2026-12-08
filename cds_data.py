@@ -497,3 +497,49 @@ def treasury_yield_on(table: pd.DataFrame, date, tenor: float = 5.0):
         return None
     v = table.loc[earlier[-1], float(tenor)]
     return None if pd.isna(v) else float(v)
+
+
+# ---------------------------------------------------------------- team stale-quote flags
+FLAG_COLUMNS = ["Ticker", "From", "To", "Reason", "Checked"]
+
+
+def parse_quote_flags(data, file_name: str = "") -> pd.DataFrame:
+    """Read the team's stale-quote flags (a team judgment, not Capital IQ data).
+
+    Layout: Ticker,From,To,Reason,Checked; one row per flagged window; dates YYYY-MM-DD, both
+    ends included. A window marks quote dates whose CDS quotes look like a held (stale) mark.
+    Returns a DataFrame with those columns, From and To as Timestamps.
+    Raises ValueError for a missing column, a blank ticker or reason, an unreadable date,
+    From after To, or two overlapping windows for one ticker.
+    """
+    text, file_name = _read_text(data, file_name)
+    where = file_name or "Flags file"
+    table = pd.read_csv(io.StringIO(text), dtype=str).fillna("")
+    table.columns = [c.strip() for c in table.columns]
+    missing = [c for c in FLAG_COLUMNS if c not in table.columns]
+    if missing:
+        raise ValueError(f"{where}: missing column(s) {', '.join(missing)}")
+    table = table[FLAG_COLUMNS].apply(lambda s: s.str.strip())
+    if (table["Ticker"] == "").any() or (table["Reason"] == "").any():
+        raise ValueError(f"{where}: every row needs a ticker and a reason")
+    for col in ("From", "To"):
+        try:
+            table[col] = pd.to_datetime(table[col], format="%Y-%m-%d")
+        except ValueError:
+            raise ValueError(f"{where}: {col} dates must be YYYY-MM-DD") from None
+    bad = table[table["From"] > table["To"]]
+    if len(bad):
+        raise ValueError(f"{where}: {bad['Ticker'].iloc[0]}: From is after To")
+    for t, rows in table.sort_values("From").groupby("Ticker"):
+        if (rows["From"].iloc[1:].to_numpy() <= rows["To"].iloc[:-1].to_numpy()).any():
+            raise ValueError(f"{where}: {t}: flagged windows overlap")
+    return table.reset_index(drop=True)
+
+
+def quote_flag(flags: pd.DataFrame | None, ticker: str, date):
+    """The flag row (a Series) whose window contains `date` for `ticker`, or None."""
+    if flags is None or flags.empty:
+        return None
+    date = pd.Timestamp(date)
+    hit = flags[(flags["Ticker"] == ticker) & (flags["From"] <= date) & (date <= flags["To"])]
+    return None if hit.empty else hit.iloc[0]

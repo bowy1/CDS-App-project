@@ -484,3 +484,39 @@ def test_universe_partial_rate_per_company_equals_one_company_at_a_time():
         pd.testing.assert_frame_equal(table.iloc[[i]].reset_index(drop=True), alone)
     with pytest.raises(ValueError, match="No risk-free rate for HY"):
         m.universe_table_partial(curves, R, {"IG": 0.04})
+
+
+# ---------------------------------------------------------------- team stale-quote flags
+FLAGS_TEXT = ("Ticker,From,To,Reason,Checked\n"
+              "AAA,2025-01-31,2025-06-30,Held mark,2026-12-08 by hand\n"
+              "AAA,2026-01-31,2026-02-28,Held again,\n"
+              "BBB,2026-04-30,2026-12-06,Flat long end,\n")
+
+
+def test_quote_flags_read_and_look_up_windows_inclusive():
+    # [REF] the data itself: made-up rows; both window ends are included
+    from cds_data import parse_quote_flags, quote_flag
+    f = parse_quote_flags(FLAGS_TEXT, "flags.csv")
+    assert list(f["Ticker"]) == ["AAA", "AAA", "BBB"]
+    assert quote_flag(f, "AAA", "2025-01-31")["Reason"] == "Held mark"     # first day
+    assert quote_flag(f, "AAA", "2025-06-30") is not None                   # last day
+    assert quote_flag(f, "AAA", "2025-07-31") is None                       # between windows
+    assert quote_flag(f, "AAA", "2026-02-28")["Reason"] == "Held again"
+    assert quote_flag(f, "BBB", "2026-03-31") is None
+    assert quote_flag(f, "CCC", "2026-05-31") is None                       # no flag at all
+    assert quote_flag(None, "AAA", "2025-03-31") is None
+
+
+@pytest.mark.parametrize("text,msg", [
+    ("Ticker,From,Reason,Checked\nAAA,2025-01-31,x,\n", "missing column"),
+    ("Ticker,From,To,Reason,Checked\n,2025-01-31,2025-02-28,x,\n", "ticker and a reason"),
+    ("Ticker,From,To,Reason,Checked\nAAA,2025-01-31,2025-02-28,,\n", "ticker and a reason"),
+    ("Ticker,From,To,Reason,Checked\nAAA,31/01/2025,2025-02-28,x,\n", "YYYY-MM-DD"),
+    ("Ticker,From,To,Reason,Checked\nAAA,2025-03-31,2025-02-28,x,\n", "From is after To"),
+    ("Ticker,From,To,Reason,Checked\nAAA,2025-01-31,2025-06-30,x,\nAAA,2025-06-30,2025-09-30,y,\n",
+     "overlap"),
+])
+def test_quote_flags_bad_files_rejected(text, msg):
+    from cds_data import parse_quote_flags
+    with pytest.raises(ValueError, match=msg):
+        parse_quote_flags(text, "flags.csv")

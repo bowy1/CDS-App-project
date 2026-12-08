@@ -93,6 +93,24 @@ def load_treasury():
         return None, files[-1].name, str(err)
 
 
+@st.cache_data(show_spinner=False)
+def load_flags():
+    """(flags table or None, file name, error) for the newest team stale-quote flags file."""
+    files = sorted(DATA_DIR.glob("team_stale-quote-flags_*.csv"))
+    if not files:
+        return None, "", ""
+    try:
+        return cd.parse_quote_flags(files[-1]), files[-1].name, ""
+    except ValueError as err:
+        return None, files[-1].name, str(err)
+
+
+def _span(dates: list) -> str:
+    """'2024-07-31' or '9 dates, 2023-10-31 to 2024-06-30'."""
+    return (f"{dates[0]:%Y-%m-%d}" if len(dates) == 1 else
+            f"{len(dates)} dates, {dates[0]:%Y-%m-%d} to {dates[-1]:%Y-%m-%d}")
+
+
 def _load_preset(name: str) -> None:
     for T, s in zip(m.MATURITIES, m.PRESETS[name]):
         st.session_state[f"s{T}"] = float(s)
@@ -383,7 +401,7 @@ HORIZON_LABEL = {"NTM default prob.": "Next 12 months (NTM)",
                  "3Y default prob.": "Next 3 years"}
 
 
-def render_history(src: dict, picked: list, focus) -> None:
+def render_history(src: dict, picked: list, focus, flags=None) -> None:
     """NTM and 3-year default probability over time for the compared companies, with the change,
     high, low and average over the last 12 and 36 months (LTM and 3 years back)."""
     st.subheader("Default probability over time")
@@ -391,6 +409,9 @@ def render_history(src: dict, picked: list, focus) -> None:
     for label in picked:
         c, d = src[label]
         by_date, incomplete = c.model_history(until=d)
+        # team stale-quote flags: leave flagged dates out of the history (decision 2026-12-08)
+        stale = [k for k in by_date if cd.quote_flag(flags, c.ticker, k) is not None]
+        by_date = {k: v for k, v in by_date.items() if k not in stale}
         if len(by_date) < 2:
             short.append(label)
             continue
@@ -402,12 +423,12 @@ def render_history(src: dict, picked: list, focus) -> None:
         try:
             hist[label], unfit = run_history(tuple((k, tuple(v)) for k, v in by_date.items()), R,
                                              tuple(rates.items()))
-            as_of[label] = d
+            as_of[label] = hist[label].index.max()   # latest fitted, unflagged date
         except ValueError as err:
             st.warning(f"{label}: no quote date can be bootstrapped ({err})")
             continue
-        if incomplete or unfit:
-            left_out[label] = (incomplete, unfit)
+        if incomplete or unfit or stale:
+            left_out[label] = (incomplete, unfit, stale)
     if not hist:
         if focus in short:
             st.info(f"No history numbers for {focus}: only one quote date is available. At least "
@@ -430,13 +451,16 @@ def render_history(src: dict, picked: list, focus) -> None:
     )
     if left_out:
         notes = []
-        for label, (incomplete, unfit) in left_out.items():
+        for label, (incomplete, unfit, stale) in left_out.items():
             parts = []
             if incomplete:
-                span = (f"{incomplete[0]:%Y-%m-%d}" if len(incomplete) == 1 else
-                        f"{len(incomplete)} dates, {incomplete[0]:%Y-%m-%d} to {incomplete[-1]:%Y-%m-%d}")
-                parts.append(f"not fitted, incomplete curve: {span}")
+                parts.append(f"not fitted, incomplete curve: {_span(incomplete)}")
             parts += [f"not fitted, {d:%Y-%m-%d}: {why}" for d, why in unfit.items()]
+            if stale:
+                parts.append(f"held (stale) mark, team flag: {_span(stale)}")
+            if label in as_of and as_of[label] < src[label][1]:
+                parts.append(f"history measured up to {as_of[label]:%Y-%m-%d}, its last "
+                             "unflagged, fitted quote date")
             notes.append(f"- **{label}**: " + "; ".join(parts))
         st.caption("Quote dates left out of the history (no change, high, low or average uses "
                    "them; a lookback is blank if no quote is close enough):\n" + "\n".join(notes))
@@ -626,6 +650,22 @@ def render_compare(curves: list, labels: list, main_company: str | None,
             "spreads, rankings and universe statistics non-comparable. The model treats all "
             "inputs as par spreads; verify the source fields before relying on these results."
         )
+    flags, flags_file, flags_err = load_flags()
+    if flags_err:
+        st.warning(f"Stale-quote flags not used: {flags_err}")
+    flagged_now = {lab: cd.quote_flag(flags, c.ticker, d) for lab, (c, d) in src.items()}
+    flagged_now = {lab: f for lab, f in flagged_now.items() if f is not None}
+    if flags is not None:
+        tickers = {c.ticker for c, _ in src.values()}
+        rows_in = [r for r in flags.itertuples() if r.Ticker in tickers]
+        if rows_in:
+            st.caption(
+                "⚠ **Team flag (a judgment, not Capital IQ data):** these quotes look like a held "
+                "(stale) mark rather than a traded market: " + "; ".join(
+                    f"{r.Ticker} {r.From:%Y-%m-%d} to {r.To:%Y-%m-%d}" for r in rows_in) +
+                ". They stay in the universe averages as quoted (marked ⚠ in the table); the "
+                "history leaves the flagged dates out and measures a company up to its last "
+                f"unflagged date. Reasons and checks: `data/{flags_file}`.")
     older = [f"{lab} ({d:%Y-%m-%d})" for lab, (c, d) in src.items() if d < c.dates[0]]
     if older:
         st.caption("No full 1–10Y curve on the newest date, so the latest complete quote is used "
@@ -645,6 +685,11 @@ def render_compare(curves: list, labels: list, main_company: str | None,
     # ---- KPIs: focus vs benchmark
     if focus:
         st.subheader(f"{focus} vs. {bname}")
+        if focus in flagged_now:
+            fl = flagged_now[focus]
+            st.warning(f"⚠ {focus}'s quote on {src[focus][1]:%Y-%m-%d} falls in a team-flagged "
+                       f"window ({fl['From']:%Y-%m-%d} to {fl['To']:%Y-%m-%d}): {fl['Reason']}. "
+                       "The numbers below use it as quoted.")
         f = rows.loc[focus]
         kp = st.columns(5)
         for col, met in zip(kp[:4], ["5Y spread (bp)", "10Y default prob.", "5Y expected loss",
@@ -728,7 +773,7 @@ def render_compare(curves: list, labels: list, main_company: str | None,
                f"rate on each interval, and the {stat} survival probability at each date, across "
                f"all {n} companies. Hover over a line to identify the company.")
 
-    render_history(src, picked, focus)
+    render_history(src, picked, focus, flags)
 
     # ---- metric explorer
     st.subheader("Compare any metric")
@@ -790,6 +835,8 @@ def render_compare(curves: list, labels: list, main_company: str | None,
     show.insert(0, "Risk percentile (10Y PD)", [
         m.percentile_rank(table["10Y default prob."], v) if i < len(picked) else np.nan
         for i, v in enumerate(show["10Y default prob."])])
+    show.insert(1, "Quote flag", ["⚠ stale (team flag)" if lab in flagged_now else ""
+                                  for lab in show.index])
     pct = [c for c in cols if m.METRICS[c] == "pct"]
     fmt = {c: st.column_config.NumberColumn(f"{c} (%)", format="%.2f") for c in pct}
     fmt |= {c: st.column_config.NumberColumn(c, format="%.1f")

@@ -1,0 +1,4 @@
+Ticker,From,To,Reason,Checked
+INTU,2024-12-31,2026-12-06,"Held mark: every tenor identical (14.725/37.250/61.500/81.500/101.500 bp) from 01/2025 to 02/2026, within 0.05 bp of it 03-06/2026 and 09-12/2026; 12/2024 flat at 73 bp across 1Y-5Y","2026-12-08: history file month-ends; Capital IQ shows exactly 61.500/101.500 bp (5Y/10Y) 01/2025-02/2026"
+MRK,2024-06-30,2026-08-31,"Held mark: daily 5Y within 29.0-32.9 bp moving about 0.01 bp a day, while pharma peers' 5Y ranged widely","2026-12-08: Capital IQ daily 5Y data 06/2024-08/2026, compared with JNJ, LLY, PFE, BMY, AMGN, ABBV"
+CRM,2026-04-30,2026-12-06,"Held mark: 3Y at 70.55 bp (within 0.05) and 5Y-10Y at 120.0 bp (within 0.1); 1Y held at 23.54 bp, then 47.04 bp after one step on 2026-06-30","2026-12-08: history file month-ends"
