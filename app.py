@@ -508,8 +508,14 @@ def render_history(src: dict, picked: list, focus, flags=None) -> None:
                         hovertemplate=f"{label}, %{{x|%Y-%m-%d}}: %{{y:.2%}}<extra></extra>")
         fig.add_annotation(x=h.index[-1], y=h.iloc[-1], text=label, showarrow=False,
                            xanchor="left", xshift=4, font=dict(size=11, color=color))
-    fig.update_layout(height=420, margin=dict(l=10, r=40, t=10, b=10), hovermode="closest",
-                      showlegend=False, xaxis=dict(title="Quote date"),
+    # Pin the axis to the quote dates: plotly would otherwise widen it to fit the end-of-line
+    # labels, so the last tick read a month with no quote (Jan 2027). The labels sit in the
+    # right margin instead.
+    x0 = min(h.index.min() for h in hist.values())
+    x1 = max(h.index.max() for h in hist.values())
+    fig.update_layout(height=420, margin=dict(l=10, r=70, t=10, b=10), hovermode="closest",
+                      showlegend=False,
+                      xaxis=dict(title="Quote date", range=[f"{x0:%Y-%m-%d}", f"{x1:%Y-%m-%d}"]),
                       yaxis=dict(title=f"{HORIZON_LABEL[met]} default probability",
                                  tickformat=".1%", rangemode="tozero"))
     st.plotly_chart(fig, config={"displayModeBar": False}, key="hist_chart")
@@ -759,7 +765,10 @@ def render_compare(curves: list, labels: list, main_company: str | None,
     for fig, yt, tick in ((fig_h, "Bootstrapped hazard rate λ (per year)", ".1%"),
                           (fig_q, "Survival probability Q(t)", ".0%")):
         _layout(fig, yt, tick, height=420)
-        fig.update_layout(hovermode="closest", xaxis_range=[0, 11])
+        # Axis ends at the model's last maturity (10Y); the end-of-line labels sit in the right
+        # margin instead of stretching the axis to 11 years, where there is no model output.
+        fig.update_layout(hovermode="closest", xaxis_range=[0, 10],
+                          margin=dict(l=10, r=70, t=10, b=10))
     fig_h.update_yaxes(rangemode="tozero")
 
     c1, c2 = st.columns(2)

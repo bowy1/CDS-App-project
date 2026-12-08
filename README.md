@@ -204,7 +204,10 @@ Independent checks include hand algebra, identities, dated data facts, and alter
   LUMN keeps its history, with its 9 incomplete dates and the unfittable 07/31/2024 listed as
   left out; INTU is marked as flagged in the caption, the table and its focus warning (the
   average rows are not), its 27 flagged dates are listed as left out, and its history is
-  measured as of 11/30/2024.
+  measured as of 11/30/2024. Every time axis stays within the data: the 0-10Y charts end at 10 years
+  (single mode adds 0.2 years so the 10Y marker shows) and the history's date axis ends on the
+  last quote date, on both horizons; end-of-line labels sit in the margin and used to stretch
+  the axes to an "11" years tick and a "Jan 2027" tick with no data.
 - `tests/test_licensed_data.py`: runs only where the six universe files exist. The data itself:
   the S&P 100 exports have 89 companies on 12/06/2026 and the same less BLK (88) on the two older
   dates, with 500 bp coupons only for AMD, GM, MA, NFLX and UBER; combined with CRWV and LUMN that

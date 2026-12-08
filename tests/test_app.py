@@ -42,6 +42,38 @@ def test_history_shows_12_month_and_3_year_numbers():
     assert "not enough history" not in text
 
 
+def _time_axes(app):
+    """{x-axis title: [x range, ...]} for every plotly chart with a 'Years' or 'Quote date' axis."""
+    import json
+    out = {}
+    for ch in app.get("plotly_chart"):
+        xa = json.loads(ch.proto.spec)["layout"].get("xaxis", {})
+        title = (xa.get("title") or {}).get("text", "")
+        if title in ("Years", "Quote date"):
+            out.setdefault(title, []).append(xa.get("range"))
+    return out
+
+
+def test_time_axes_never_extend_past_the_data():
+    # [REF] the data itself / the model's limits: the model runs to 10 years and the quotes from
+    # 10/31/2023 to 12/06/2026. End-of-line labels once stretched the axes to an "11" years tick
+    # and a "Jan 2027" date tick with no data; every time axis must now be pinned to the data
+    # (single mode keeps 0.2 years of padding so the 10Y marker is not cut in half).
+    app = AppTest.from_file(str(APP), default_timeout=150).run()
+    single = _time_axes(app)
+    assert single["Years"] and all(r == [0, 10.2] for r in single["Years"])
+
+    app.segmented_control(key="mode").set_value(COMPARE_MODE).run()
+    app.selectbox(key="main_company_input").set_value("TSLA").run()
+    for horizon in ("NTM default prob.", "3Y default prob."):
+        app.radio(key="hist_met").set_value(horizon).run()
+        assert not app.exception
+        axes = _time_axes(app)
+        # universe hazard and survival (0-10Y) plus the focus company's detail charts
+        assert len(axes["Years"]) == 4 and all(r[0] == 0 and r[1] <= 10.2 for r in axes["Years"])
+        assert axes["Quote date"] == [["2023-10-31", "2026-12-06"]], horizon
+
+
 def test_history_skips_an_unfittable_date_instead_of_dropping_the_company():
     # [REF] the data itself: LUMN's 07/31/2024 curve (5Y 15,097 bp) cannot be fitted at R = 40%
     # and its 10/2023-06/2024 curves lack the 5Y-10Y tenors; the other dates still give history
