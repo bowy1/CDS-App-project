@@ -6,7 +6,10 @@ the last one stopped. Keep it short; replace old content instead of adding to it
 ## Current goal
 Data refresh (2026-12-08): Capital IQ snapshot of 12/06/2025, 06/06/2026, 12/06/2026 plus a
 monthly history (10/31/2023-12/06/2026) replace the 11/19/2026 files. Pushed 2026-12-08.
-Open: confirm weekend quote dates in Capital IQ; decide on CRM / INTU / LUMN (stale or extreme).
+Weekend dates confirmed in Capital IQ (previous business day's close). MRK confirmed stale
+mid-2024 to 08/2026. Open (team call): stale/held-mark flags for INTU (01/2025-02/2026), MRK
+(mid-2024-08/2026) and CRM's long end (04/2026 on), excluded from change-over-time results.
+Done 2026-12-08: history skips unfittable dates (LUMN 07/31/2024) instead of dropping the company.
 
 ## Decisions so far
 - 2026-12-08: Replaced all old Capital IQ files (AI-capex, KO, S&P 100 snapshot, history sample)

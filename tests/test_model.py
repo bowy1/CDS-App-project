@@ -359,6 +359,33 @@ def test_history_rate_dict_missing_date_raises():
         cm.default_prob_history({"2025-11-30": [100] * 5}, R, {"2026-11-19": 0.04})
 
 
+def test_history_partial_leaves_out_unfittable_date_and_keeps_the_rest():
+    # [REF] another route: the kept rows equal default_prob_history on the fittable dates alone.
+    # Made-up curves; at R = 80% no hazard rate reaches a 7Y spread of 1,400 bp (as in the
+    # universe test), so that date is reported with its reason instead of failing the company.
+    curves = {"2026-10-31": [60, 85, 110, 125, 140], "2026-11-19": [900, 1100, 1200, 1400, 1400],
+              "2026-12-06": [250, 350, 420, 450, 470]}
+    rates = {"2026-10-31": 0.047, "2026-11-19": 0.048, "2026-12-06": 0.0479}
+    h, failed = cm.default_prob_history_partial(curves, 0.80, rates)
+    assert list(failed) == [pd.Timestamp("2026-11-19")]
+    assert "7Y spread of 1,400 bp is too high" in failed[pd.Timestamp("2026-11-19")]
+    fittable = {d: s for d, s in curves.items() if d != "2026-11-19"}
+    pd.testing.assert_frame_equal(h, cm.default_prob_history(fittable, 0.80, rates))
+    # nothing unfittable: same table as default_prob_history, nothing reported
+    h2, failed2 = cm.default_prob_history_partial(fittable, R, RF)
+    assert failed2 == {}
+    pd.testing.assert_frame_equal(h2, cm.default_prob_history(fittable, R, RF))
+
+
+def test_history_partial_all_failed_empty_or_missing_rate_raises():
+    with pytest.raises(ValueError, match="No quote date can be fitted"):
+        cm.default_prob_history_partial({"2026-11-19": [900, 1100, 1200, 1400, 1400]}, 0.80, RF)
+    with pytest.raises(ValueError, match="No quote dates"):
+        cm.default_prob_history_partial({}, R, RF)
+    with pytest.raises(ValueError, match="No risk-free rate for 2025-11-30"):
+        cm.default_prob_history_partial({"2025-11-30": [100] * 5}, R, {"2026-11-19": 0.04})
+
+
 def test_nelson_siegel_nonnegative_between_quarterly_points():
     # [REF] limit: a hazard rate can never be negative, at any t, not only on the quarterly grid.
     # Made-up upward curve; with the old quarterly-only check its fit dipped to -0.0435%/yr near

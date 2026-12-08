@@ -373,8 +373,9 @@ def _scale(metric: str):
 
 @st.cache_data(show_spinner="Bootstrapping every quote date…")
 def run_history(items: tuple, R: float, rates: tuple):
-    """items: ((date, spreads bp), ...); rates: ((date, r decimal), ...), one per date."""
-    return m.default_prob_history({d: list(s) for d, s in items}, R, dict(rates))
+    """items: ((date, spreads bp), ...); rates: ((date, r decimal), ...), one per date.
+    Returns (table of the dates that could be fitted, {date: reason} for those that could not)."""
+    return m.default_prob_history_partial({d: list(s) for d, s in items}, R, dict(rates))
 
 
 
@@ -386,10 +387,10 @@ def render_history(src: dict, picked: list, focus) -> None:
     """NTM and 3-year default probability over time for the compared companies, with the change,
     high, low and average over the last 12 and 36 months (LTM and 3 years back)."""
     st.subheader("Default probability over time")
-    hist, as_of, short, fallback = {}, {}, [], set()
+    hist, as_of, short, fallback, left_out = {}, {}, [], set(), {}
     for label in picked:
         c, d = src[label]
-        by_date, _ = c.model_history(until=d)
+        by_date, incomplete = c.model_history(until=d)
         if len(by_date) < 2:
             short.append(label)
             continue
@@ -399,11 +400,14 @@ def render_history(src: dict, picked: list, focus) -> None:
             if use_tsy and y is None:
                 fallback.add(k)
         try:
-            hist[label] = run_history(tuple((k, tuple(v)) for k, v in by_date.items()), R,
-                                      tuple(rates.items()))
+            hist[label], unfit = run_history(tuple((k, tuple(v)) for k, v in by_date.items()), R,
+                                             tuple(rates.items()))
             as_of[label] = d
         except ValueError as err:
-            st.warning(f"{label}: cannot bootstrap every date ({err})")
+            st.warning(f"{label}: no quote date can be bootstrapped ({err})")
+            continue
+        if incomplete or unfit:
+            left_out[label] = (incomplete, unfit)
     if not hist:
         if focus in short:
             st.info(f"No history numbers for {focus}: only one quote date is available. At least "
@@ -424,6 +428,18 @@ def render_history(src: dict, picked: list, focus) -> None:
         "(NTM)** or **within the next 3 years**, as priced on that date. The table shows how that "
         "number moved over the **last 12 months (LTM)** and the **last 3 years**."
     )
+    if left_out:
+        notes = []
+        for label, (incomplete, unfit) in left_out.items():
+            parts = []
+            if incomplete:
+                span = (f"{incomplete[0]:%Y-%m-%d}" if len(incomplete) == 1 else
+                        f"{len(incomplete)} dates, {incomplete[0]:%Y-%m-%d} to {incomplete[-1]:%Y-%m-%d}")
+                parts.append(f"not fitted, incomplete curve: {span}")
+            parts += [f"not fitted, {d:%Y-%m-%d}: {why}" for d, why in unfit.items()]
+            notes.append(f"- **{label}**: " + "; ".join(parts))
+        st.caption("Quote dates left out of the history (no change, high, low or average uses "
+                   "them; a lookback is blank if no quote is close enough):\n" + "\n".join(notes))
     met = st.radio("Horizon", list(m.HISTORY_METRICS), format_func=HORIZON_LABEL.get,
                    horizontal=True, key="hist_met")
 

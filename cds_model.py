@@ -453,6 +453,32 @@ def default_prob_history(curves_by_date: dict, R: float, r) -> pd.DataFrame:
                                   columns=list(HISTORY_METRICS)).sort_index()
 
 
+def default_prob_history_partial(curves_by_date: dict, R: float, r) -> tuple[pd.DataFrame, dict]:
+    """Like default_prob_history, but a date whose curve cannot be fitted is left out, not fatal.
+
+    Same inputs and units as default_prob_history (spreads in bp; R and r as annual decimals;
+    r one flat rate or a dict {date: rate}, raising ValueError if a date is missing from it).
+    Returns (table of the dates that could be fitted, oldest first,
+             {date: reason} for those that could not, e.g. a spread too high for any λ at R).
+    Raises ValueError if no date can be fitted.
+    """
+    if isinstance(r, dict):
+        rates = {pd.Timestamp(d): v for d, v in r.items()}
+        missing = [pd.Timestamp(d) for d in curves_by_date if pd.Timestamp(d) not in rates]
+        if missing:
+            raise ValueError(f"No risk-free rate for {missing[0]:%Y-%m-%d}")
+    tables, failed = [], {}
+    for d, s in curves_by_date.items():
+        r_d = rates[pd.Timestamp(d)] if isinstance(r, dict) else r
+        try:
+            tables.append(default_prob_history({d: s}, R, r_d))
+        except ValueError as err:
+            failed[pd.Timestamp(d)] = str(err)
+    if not tables:
+        raise ValueError("No quote date can be fitted" if curves_by_date else "No quote dates")
+    return pd.concat(tables).sort_index(), failed
+
+
 def lookback(series: pd.Series, months: int, as_of=None,
              tol_days: int = LOOKBACK_TOL_DAYS) -> dict:
     """How a dated series moved over the `months` months up to `as_of`.

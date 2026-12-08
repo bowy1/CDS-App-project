@@ -40,3 +40,19 @@ def test_history_shows_12_month_and_3_year_numbers():
     text = "\n".join(md.value for md in app.markdown)
     assert "Over the last 12 months" in text and "Over the last 3 years" in text
     assert "not enough history" not in text
+
+
+def test_history_skips_an_unfittable_date_instead_of_dropping_the_company():
+    # [REF] the data itself: LUMN's 07/31/2024 curve (5Y 15,097 bp) cannot be fitted at R = 40%
+    # and its 10/2023-06/2024 curves lack the 5Y-10Y tenors; the other dates still give history
+    app = AppTest.from_file(str(APP), default_timeout=150).run()
+    app.segmented_control(key="mode").set_value(COMPARE_MODE).run()
+    app.selectbox(key="main_company_input").set_value("LUMN").run()
+
+    assert not app.exception
+    assert not any("LUMN" in w.value and "bootstrap" in w.value for w in app.warning)
+    text = "\n".join(md.value for md in app.markdown)
+    assert "Over the last 12 months" in text
+    note = "\n".join(c.value for c in app.caption if "left out of the history" in c.value)
+    assert "incomplete curve: 9 dates, 2023-10-31 to 2024-06-30" in note
+    assert "2024-07-31: The 5Y spread of 15,097 bp is too high" in note
