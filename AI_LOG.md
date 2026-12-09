@@ -97,5 +97,24 @@ Follow-up after the second review: the excluded-main-company notice is added and
 AI-use row above; screenshot `docs/demo/6_main_company_left_out.png`). Still to do: a fresh critic
 review on the current commit; a market benchmark if an approved source exists.
 
+### Third practice review (2026-12-09)
+Reviewed: the team's answers to five fresh questions and the workspace containing commit `99796da`
+plus the then-uncommitted excluded-main-company fix, which was pushed afterwards as commit `4efd554`
+(test rerun before the push: 184 passed). Version note: `3da0d97` is the commit of the first review;
+the second review saw `99796da` plus the local fix; this third review's evidence is `4efd554`.
+
+| Criterion | Level | Maximum | Awarded | Basis / next step given |
+|---|---|---|---|---|
+| 1. Finance | 4 | 25 | 25 | Risk-neutral probability, spread, recovery and quote date explained accurately. |
+| 2. Verification | 4 | 25 | 25 | QuantLib check, conventions and limits explained; tests, tolerances and CI results reproducible. No independent market benchmark for KO. |
+| 3. Working app | 4 | 10 | 10 | Excluded curves handled with warnings; CRWV-specific notice and test close the earlier gap. Next: push the fix (done, `4efd554`). |
+| 4. Data and privacy | 4 | 10 | 10 | Published CSVs and terms documented and tested; public notices and downloads checked by hand (not CI-enforced). |
+| 5. Agent supervision | 3 | 10 | 8.5 | Next: run a fresh critic review on the latest pushed commit and record responses. |
+| 6. Group presentation and demo (practice) | 4 | 15 | 15 | All three members explained the calculation, check, changed input and failure, limitations and decisions (practice, not the formal demo). |
+
+Shared team score (practice): 93.5 / 95; criterion 7: 5 each, so 98.5 / 100 per student if the
+commits meet the Brightspace deadline. Practice estimates only; the instructor grades.
+Still to do: a fresh critic review on commit `4efd554` or later, logged in section 2.
+
 Use the level conversion in `RUBRIC.md`. Mark evidence the examiner could not see "not assessed",
 and report a complete total only when every criterion is assessed.
