@@ -11,15 +11,16 @@ to explain at the demo.
 |---|---|---|---|---|---|
 | 2026-10-20 | Ben Hennig, Bo Wu, Aryan Rath | GitHub Copilot, Auto | Explain pricing.py and the tests | Nothing changed | Read the code and ran pytest |
 | 2026-12-09 | Project team | Copilot SDK in VS Code (model not exposed) | Fill in the AI log and include every team member's contributions | Added the team roster, contribution summaries, and own-account commit links to the examiner-practice record | Matched contributions to the README and verified GitHub author accounts and qualifying commits |
-| 2026-12-05 | [team: who] | Claude Code, Claude Opus 5.5 | Commit the licensed Capital IQ data with an educational-use disclaimer (instructor's written permission) | Un-ignored `data/licensed/`; disclaimer in the folder README, on every page and on CSV downloads; README Data/Tests/Limitations updated (669250b) | pytest 162 passed; app run headless with the disclaimer showing; CSV files searched for emails or account names (none) |
-| 2026-12-08 | [team: who] | Claude Code, Claude Opus 5.5 | Check and replace the Capital IQ snapshot and FRED files; keep odd curves out | 7 new files replace 5 old ones; Linde, SoftBank and T-Mobile kept in `data/licensed/extra/` (not loaded); tests rewritten for the new files | App parser on every file; scans for blanks, duplicates, inversions and stale quotes; FRED identical to the old file on 38 dates; bootstrap reprices all 273 curves |
-| 2026-12-08 | [team: who] | Claude Code, Claude Opus 5.5 | Write a prompt for a second AI chat to pull a 3-year history; then check and add it | History file added; history reader takes contract and quote type from the Source line; history matched the snapshots on 268 of 273 company-dates, MRK and BLK differed; team decided to copy MRK from the history and drop two BLK rows (b8198c7) | Rows, tickers, dates against FRED, coupons; history vs snapshots 268/273 identical before the edit, all after; TSLA 3-year hand check |
-| 2026-12-08 | [team: who] | Claude Code, Claude Opus 5.5 | Review the data chat's Capital IQ findings; fix LUMN losing all its history | Weekend dates and MRK staleness recorded; history skips an unfittable date instead of dropping the company (2d689be) | Model test: kept rows equal the fittable-only history; app test on LUMN; credit-triangle check (2.13% vs app 2.12%) |
-| 2026-12-08 | [team: who] | Claude Code, Claude Opus 5.5 | Plan, then add stale-quote flags (INTU, MRK, CRM); team chose the windows, 'measure up to last unflagged date', 'keep in averages' | Flags file; reader; history leaves flagged dates out; markers and warnings in Compare (0ed7669). Agent's plan corrected the data chat on CRM's 1Y/3Y and INTU's current quote | Reader tests; window-vs-data test; app test on INTU; credit-triangle checks (INTU 0.15%, CRM 0.37%) |
-| 2026-12-08 | [team: who] | Claude Code, Claude Opus 5.5 | History chart's date axis showed 'Jan 2027'; check every chart for the same problem | Date axis and the 0-10Y universe charts pinned to the data; labels moved into the margin; one test for every time axis (b159aff) | Headless-browser check of 7 charts x 21 scenarios (3 problems before, 0 after); new test fails on the old code |
-| 2026-12-09 | [team: who] | Claude Code, Claude Opus 5.5 | Browser-check every interactive element | No app change needed | 46 checks in headless Chromium, 0 failures, no console errors; script-side false alarms traced before fixing |
-| 2026-12-09 | [team: who] | Claude Code, Claude Opus 5.5 | Examiner practice questions 1-4: the agent drafted model answers (KO 1-year default probability, its check, a changed input, the stale-quote flags) | [team: say how the answers were used and who rehearsed them] | Numbers recomputed from the app's code (e.g. KO 0.19%, 0.38% at a doubled 1Y spread, 0.14%/0.29% at 20%/60% recovery) |
-| 2026-12-09 | [team: who] | Claude Code, Claude Opus 5.5 | Follow up the examiner's gaps | Boundary-input tests; unclosed bold in the educational notice fixed and tested; README notes on reproducible results, tolerances, checked downloads and the browser check; demo-backup screenshots in `docs/demo/`; README table of what each check establishes; test that every published data file is documented; live app checked in a browser | pytest 183 passed; screenshots reviewed; CI runs for 3da0d97 checked on GitHub |
+| 2026-12-05 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Commit the licensed Capital IQ data with an educational-use disclaimer (instructor's written permission) | Un-ignored `data/licensed/`; disclaimer in the folder README, on every page and on CSV downloads; README Data/Tests/Limitations updated (669250b) | pytest 162 passed; app run headless with the disclaimer showing; CSV files searched for emails or account names (none) |
+| 2026-12-08 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Check and replace the Capital IQ snapshot and FRED files; keep odd curves out | 7 new files replace 5 old ones; Linde, SoftBank and T-Mobile kept in `data/licensed/extra/` (not loaded); tests rewritten for the new files | App parser on every file; scans for blanks, duplicates, inversions and stale quotes; FRED identical to the old file on 38 dates; bootstrap reprices all 273 curves |
+| 2026-12-08 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Write a prompt for a second AI chat to pull a 3-year history; then check and add it | History file added; history reader takes contract and quote type from the Source line; history matched the snapshots on 268 of 273 company-dates, MRK and BLK differed; team decided to copy MRK from the history and drop two BLK rows (b8198c7) | Rows, tickers, dates against FRED, coupons; history vs snapshots 268/273 identical before the edit, all after; TSLA 3-year hand check |
+| 2026-12-08 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Review the data chat's Capital IQ findings; fix LUMN losing all its history | Weekend dates and MRK staleness recorded; history skips an unfittable date instead of dropping the company (2d689be) | Model test: kept rows equal the fittable-only history; app test on LUMN; credit-triangle check (2.13% vs app 2.12%) |
+| 2026-12-08 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Plan, then add stale-quote flags (INTU, MRK, CRM); team chose the windows, 'measure up to last unflagged date', 'keep in averages' | Flags file; reader; history leaves flagged dates out; markers and warnings in Compare (0ed7669). Agent's plan corrected the data chat on CRM's 1Y/3Y and INTU's current quote | Reader tests; window-vs-data test; app test on INTU; credit-triangle checks (INTU 0.15%, CRM 0.37%) |
+| 2026-12-08 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | History chart's date axis showed 'Jan 2027'; check every chart for the same problem | Date axis and the 0-10Y universe charts pinned to the data; labels moved into the margin; one test for every time axis (b159aff) | Headless-browser check of 7 charts x 21 scenarios (3 problems before, 0 after); new test fails on the old code |
+| 2026-12-09 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Browser-check every interactive element | No app change needed | 46 checks in headless Chromium, 0 failures, no console errors; script-side false alarms traced before fixing |
+| 2026-12-09 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Examiner practice questions 1-4: the agent drafted model answers (KO 1-year default probability, its check, a changed input, the stale-quote flags) | Used as a study guide: each answerer read the draft, checked its numbers in the app, and answered in their own words | Numbers recomputed from the app's code (e.g. KO 0.19%, 0.38% at a doubled 1Y spread, 0.14%/0.29% at 20%/60% recovery) |
+| 2026-12-09 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Follow up the examiner's gaps | Boundary-input tests; unclosed bold in the educational notice fixed and tested; README notes on reproducible results, tolerances, checked downloads and the browser check; demo-backup screenshots in `docs/demo/`; README table of what each check establishes; test that every published data file is documented; live app checked in a browser | pytest 183 passed; screenshots reviewed; CI runs for 3da0d97 checked on GitHub |
+| 2026-12-09 | Ben Hennig, Bo Wu, Aryan Rath | Claude Code, Claude Opus 5.5 | Fix the gap found while demonstrating the failure case: an excluded main company (CRWV at R = 80%) had no message of its own | Notice where the main company's section would be, with the reason and what to change; app test for CRWV at 80%, BLK on a date with no quote, and fitted KO/CRWV; screenshot `docs/demo/6_main_company_left_out.png` | Test fails without the fix and passes with it; screenshot reviewed; pytest 184 passed |
 
 ## 2. Critic review
 Run the critic agent in a **new chat session**, before each milestone and before the demo. Log every
@@ -39,7 +40,7 @@ second agent's opinion is not proof.
 Before the demo, run the examiner agent with `RUBRIC.md` and paste its report here. Practice scores
 do not determine grades.
 
-- Date and commit reviewed: 2026-12-09, [team: commit the examiner reviewed]
+- Date and commit reviewed: 2026-12-09, commit `3da0d97` (Document QuantLib validation checks)
 - Team members (3-5), GitHub usernames, contributions, and own-commit links:
 
 | Student | GitHub username(s) | Main contributions | Own-account commit |
@@ -72,9 +73,29 @@ instructor determines grades.
 Follow-up on 2026-12-09: boundary-input and notice tests, README notes (reproducible test results
 with a CI link, tolerances, checked downloads, browser check), demo-backup screenshots, AI-use rows
 above. Also: README table of what each independent check establishes and does not; a test that every
-published data file is documented with its terms. Still to do: record the exact commit the examiner
-reviewed; a fresh critic review on the current commit; a market benchmark if an approved source
+published data file is documented with its terms. Still to do: a fresh critic review on the current commit; a market benchmark if an approved source
 exists; rehearse the demo with every member presenting a part.
+
+### Second practice review (2026-12-09, after the follow-up)
+Reviewed: the team's answers to five follow-up questions and the workspace evidence for commit
+`99796da` (README, tests, AI log, high-recovery screenshot). The examiner did not independently open
+the GitHub Actions run.
+
+| Criterion | Level | Maximum | Awarded | Next step given |
+|---|---|---|---|---|
+| 1. Finance | 4 | 25 | 25 | Note that the 2026-12-06 quote is the prior business day's close. |
+| 2. Verification | 4 | 25 | 25 | No independent market benchmark for KO yet; the synthetic QuantLib check does not validate its quote. |
+| 3. Working app | 3 | 10 | 8.5 | Excluded main company (CRWV at R = 80%) has no message of its own. |
+| 4. Data and privacy | 4 | 10 | 10 | Keep permission scope and output checks current at each data refresh. |
+| 5. Agent supervision | 3 | 10 | 8.5 | Run and record a fresh critic review; current critic findings predate the latest changes. |
+| 6. Group presentation and demo (practice) | 4 | 15 | 15 | Reproduce the explanations in the formal demo with live outputs. |
+
+Shared team subtotal (practice): 92 / 95; criterion 7: 5 each, so 97 / 100 per student if the
+commits meet the Brightspace deadline (92 if not). Practice estimates only; the instructor grades.
+
+Follow-up after the second review: the excluded-main-company notice is added and tested (see the
+AI-use row above; screenshot `docs/demo/6_main_company_left_out.png`). Still to do: a fresh critic
+review on the current commit; a market benchmark if an approved source exists.
 
 Use the level conversion in `RUBRIC.md`. Mark evidence the examiner could not see "not assessed",
 and report a complete total only when every criterion is assessed.

@@ -120,6 +120,9 @@ still needs to add its textbook citation for CDS valuation and hazard rates.
 - **Companies that cannot be fitted:** at a high recovery rate a very wide curve (e.g. CRWV at
   R ≥ 60%) needs a hazard rate above the model's limit. Such a company is left out of the
   universe with a warning naming it and the reason; averages and percentiles use the rest.
+  If the excluded company is the selected main company, a notice in its place names it and the
+  reason (e.g. CRWV at R = 80%: its 1,365 bp 7Y quote cannot be fitted; lower R to include it),
+  and the page carries on with the other selected companies.
   In the history the same rule applies per quote date: a date whose curve is incomplete (a
   missing 1Y-10Y tenor) or cannot be fitted is left out, and the page lists those dates under
   "Quote dates left out of the history"; the company keeps its other dates (e.g. LUMN, whose
@@ -273,7 +276,7 @@ On 2026-12-08, the local full suite passed with 179 tests, including the QuantLi
 ([all runs](https://github.com/bowy1/CDS-App-project/actions/workflows/tests.yml)); for example the
 run for commit `3da0d97` passed on 2026-12-09
 ([run 48214595489](https://github.com/bowy1/CDS-App-project/actions/runs/48214595489)). On
-2026-12-09 the local full suite passed with 183 tests.
+2026-12-09 the local full suite passed with 184 tests.
 
 **Tolerances and why they are that size.**
 - 1e-7 bp against QuantLib: both sides use the same conventions, so only floating-point rounding
@@ -291,7 +294,9 @@ probability must rise with R, the direction λ ≈ s / (1 − R) implies), the r
 8%, all spreads at 0 bp (100% survival, 0% default: the zero-hazard limit) and at the 20,000 bp
 input maximum (0% survival, no crash); at R = 80% Compare mode leaves CRWV and LUMN out with a
 warning and keeps the other 89 companies; the educational notice is shown with balanced
-formatting. A negative spread is refused by the input box in the browser (AppTest bypasses that
+formatting; a main company that drops out (CRWV at R = 80%, or BLK on 2026-06-06 with no quote) gets
+its own notice with the reason, while a fitted one (KO at R = 80%, CRWV at R = 40%) keeps its
+section. A negative spread is refused by the input box in the browser (AppTest bypasses that
 check, so it is covered by the browser check below).
 
 **Browser check (2026-12-09, AI-assisted, not part of CI).** Every interactive element was driven
@@ -342,6 +347,7 @@ open the link once beforehand and check it is set to public), these screenshots,
 3. [KO's default probability over time](docs/demo/3_history_KO.png)
 4. [A team-flagged (stale) company: INTU](docs/demo/4_flagged_INTU.png)
 5. [R = 80%: CRWV and LUMN left out with a warning](docs/demo/5_high_recovery_left_out.png)
+6. [Main company CRWV left out at R = 80%: its own notice](docs/demo/6_main_company_left_out.png)
 
 ## Limitations
 - The preset spreads are hypothetical. Observed Capital IQ curves come from `data/licensed/` and

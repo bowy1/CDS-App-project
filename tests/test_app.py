@@ -167,3 +167,31 @@ def test_educational_notice_is_shown_with_balanced_bold_markers():
     app = AppTest.from_file(str(APP), default_timeout=120).run()
     notice = next(w.value for w in app.warning if "educational purposes only" in w.value.lower())
     assert notice.startswith("**For educational purposes only.**") and notice.count("**") % 2 == 0
+
+
+def _compare_with(main, R=40, date=None):
+    app = AppTest.from_file(str(APP), default_timeout=150).run()
+    app.segmented_control(key="mode").set_value(COMPARE_MODE).run()
+    if date:
+        sb = next(s for s in app.selectbox if s.label == "Quote date")
+        sb.select_index(next(i for i, o in enumerate(sb.options) if str(o).startswith(date))).run()
+    app.selectbox(key="main_company_input").set_value(main).run()
+    app.slider[0].set_value(R).run()
+    assert not app.exception
+    notice = [w.value for w in app.warning if "your main company" in w.value]
+    return app, notice
+
+
+def test_excluded_main_company_gets_its_own_notice_and_fitted_ones_still_show():
+    # [REF] the data itself: CRWV's 1,365 bp 7Y quote cannot be fitted at R = 80% but can at 40%;
+    # BLK has no quote on 2026-06-06; KO fits at both recoveries. A main company that drops out
+    # must be named with its reason where its section would be; one that fits keeps its section.
+    app, notice = _compare_with("CRWV", R=80)
+    assert len(notice) == 1 and "CRWV, your main company, is not in this comparison" in notice[0]
+    assert "1,365 bp" in notice[0] and "Lower the recovery rate" in notice[0]
+    assert not any("CRWV vs." in s.value for s in app.subheader)
+    app, notice = _compare_with("BLK", date="2026-06-06")
+    assert len(notice) == 1 and "no complete 1–10Y curve on the chosen quote date" in notice[0]
+    for main, R in (("KO", 80), ("CRWV", 40)):
+        app, notice = _compare_with(main, R=R)
+        assert notice == [] and any(f"{main} vs." in s.value for s in app.subheader), (main, R)

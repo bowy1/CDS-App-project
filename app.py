@@ -687,6 +687,18 @@ def render_compare(curves: list, labels: list, main_company: str | None,
             f"`{c.file_name}`" for lab, (c, d) in src.items()))
 
     focus = main_company if main_company in picked else None
+    if main_company and not focus:
+        # The selected main company dropped out: say so where its section would be, with the reason
+        if main_company in unfit:
+            why = (f"no hazard rate reproduces its quotes at R = {R:.0%} "
+                   f"({unfit[main_company]}). Lower the recovery rate to include it.")
+        else:
+            reason = next((s.split(": ", 1)[1] for s in skipped
+                           if s.startswith(f"{main_company}:")), "")
+            why = ("it has no complete 1–10Y curve on the chosen quote date"
+                   + (f" ({reason})" if reason else "") + ". Choose another date to include it.")
+        st.warning(f"**{main_company}, your main company, is not in this comparison:** {why} "
+                   "The sections below show the other selected companies.")
 
     # ---- KPIs: focus vs benchmark
     if focus:
