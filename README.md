@@ -299,7 +299,7 @@ AI assisted code review and targeted implementation; see [`AI_LOG.md`](AI_LOG.md
 |---|---|---|
 | Ben Hennig | benhennig | Repository setup |
 | Bo Wu | bowy1, bw1umd | app logic, ui, add compare framework |
-| Aryan Rath| QuantLib CDS validation check, CDS scenario analysis accessibility improvements |
+| Aryan Rath | arath2802 | QuantLib CDS validation check, CDS scenario analysis accessibility improvements |
 
 ---
 
