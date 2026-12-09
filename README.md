@@ -225,15 +225,22 @@ Independent checks include hand algebra, identities, dated data facts, and alter
   27.30-27.80 bp from 10/2023 to 02/2024 and 29.0-30.3 bp from 06/2024 to 08/2026.
   - **What the tests cannot establish:** No test compares against observed market prices or a
     commercial CDS pricer; the missing prototype prevents tracing the team-supplied targets.
-- `tests/test_quantlib_crosscheck.py`: an independent QuantLib 1.44 midpoint-engine check compares
-  fair spreads for a synthetic flat-hazard curve with the app's quarterly model, then checks that
-  bootstrapping those spreads recovers the input hazard and survival curve. It validates the
-  implementation under matched 90-day ACT/360 conventions, not Capital IQ data or market quotes.
+- `tests/test_quantlib_crosscheck.py`: a test-only QuantLib 1.44 cross-check is the independent
+  implementation used to verify the app's CDS pricing math. For the synthetic flat-hazard case
+  λ = 0.02/year, R = 0.40, and r = 0.04/year, QuantLib's midpoint CDS engine is given matched
+  90-day ACT/360 premium periods, a continuously compounded flat 4% discount curve, and a flat
+  hazard rate. It compares all maturity fair spreads (1Y, 3Y, 5Y, 7Y, 10Y) with
+  `fair_spreads()` using an absolute tolerance of 1e-7 bp. The test then bootstraps those
+  QuantLib spreads and checks that every fitted hazard rate is 0.02/year to 1e-10/year and the
+  quarterly survival path is correct to an absolute tolerance of 1e-12. These checks validate
+  matched-convention pricing, hazard bootstrapping, and survival calculation; they do not validate
+  Capital IQ observations, market convention differences, or real-market CDS prices.
 
 GitHub Actions installs `requirements-test.txt` (the app requirements plus the pinned QuantLib test
 dependency) and runs `pytest -q` on every push and pull request. The deployed app uses
 `requirements.txt` and does not depend on QuantLib. The agent skill in
 `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
+On 2026-12-08, the local full suite passed with 179 tests, including the QuantLib cross-check.
 
 ## How to run
 In a GitHub Codespace, or in VS Code on your laptop (first follow
