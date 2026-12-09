@@ -68,6 +68,15 @@ quotes from 10/31/2023, so both the 12-month and the 3-year lookbacks are filled
   into AI tools without permission. The Capital IQ files above are the exception: committed with
   the instructor's written permission, for educational use only (see `data/licensed/README.md`).
 - Hypothetical inputs and stress scenarios are fine. Label them as such.
+- **Public outputs and downloads checked (2026-12-09, headless browser, AI-assisted):** every page
+  shows the educational-use notice; Compare mode labels the data as licensed and the stale-quote
+  flags as a team judgment; each download button carries the educational-use label; the four
+  downloads contain only the displayed results (single-curve table: 5 maturities; comparison:
+  main company, peers and 2 average rows with the quote-flag column; all 91 companies; history
+  table). The app uses no secrets or credentials, and none are in the repository. A test (`test_data.py`)
+  fails if a CSV in `data/` is not documented in the table above, if a licensed file's terms do
+  not say "educational use only", or if a licensed folder lacks its permission notice. The live
+  app was opened in a headless browser on 2026-12-09: public, no sign-in, educational notice shown.
 
 ## Method
 All formulas are in `cds_model.py`; the app's "How the model works" panel shows them. The team
@@ -132,6 +141,24 @@ still needs to add its textbook citation for CDS valuation and hazard rates.
 Run `pytest`. The prototype-derived values below were supplied by the team, but the cited prompt
 and prototype are not tracked; retain them as regression targets, not independent evidence.
 Independent checks include hand algebra, identities, dated data facts, and alternate calculations.
+
+**What each independent check establishes, and what it does not.**
+
+| Check (test file) | Kind of reference | Establishes | Does not establish |
+|---|---|---|---|
+| QuantLib cross-check (`test_quantlib_crosscheck.py`) | Another method: an independent pricing library | The app's CDS pricer and bootstrap compute the model correctly (1e-7 bp), under conventions both sides share, on synthetic flat-hazard inputs | Anything about KO's or any Capital IQ quote; agreement with ISDA standard-model conventions (IMM dates, 100 bp coupons, upfronts); market prices |
+| Bootstrap reprices every observed quote (`test_model.py`, `test_licensed_data.py`) | Identity | Each fitted curve returns its own inputs: all 273 observed company-date curves within 0.01 bp, no λ floored | That 40% recovery, the flat rate or the par-spread treatment are right |
+| Credit triangle λ ≈ s / (1 − R) (on the charts; hand checks in `AI_LOG.md`) | Another method (an approximation) | The bootstrapped λ has the right size (KO: 0.193% vs 0.192%) | Exact values; it ignores discounting and the shape of the curve |
+| Limits and directions (`test_model.py`, `test_app.py`) | Identity / limit | Flat curve: Q(3) = Q(1)³; zero spreads give 100% survival; default probability rises with R | Correct levels for real data |
+| Two exports agree; FRED re-download; rows read as in the files (`test_licensed_data.py`, `test_data.py`) | The data itself | Files are read correctly and agree with each other on shared dates | That Capital IQ's marks reflect trading (see the stale-quote flags) |
+| Stale-quote windows still match the data (`test_licensed_data.py`) | The data itself | Each team flag still describes a held mark in the current files | That the market was not trading; the flags are a judgment |
+| Team-supplied IG targets (`test_model.py`) | Regression (source unavailable) | Behaviour has not changed | Independent correctness |
+
+**No market benchmark yet.** No test compares the app's default probabilities with a published,
+independently computed figure for the same company and date. That needs a source the instructor
+approves, for example an implied default probability that Capital IQ itself reports for KO, with
+its date and method [team: check whether such a figure is available]. Values are never taken from
+memory.
 - `tests/test_pricing.py`: Black-Scholes prices match Hull's Chapter 15 example; put-call parity
   holds. (Template example; the CDS app does not use `pricing.py`.)
 - `tests/test_model.py`:
@@ -242,6 +269,37 @@ dependency) and runs `pytest -q` on every push and pull request. The deployed ap
 `.agents/skills/check-the-numbers/` tells coding agents how to add checks like these.
 On 2026-12-08, the local full suite passed with 179 tests, including the QuantLib cross-check.
 
+**Reproducible results.** Every push runs the suite on GitHub Actions
+([all runs](https://github.com/bowy1/CDS-App-project/actions/workflows/tests.yml)); for example the
+run for commit `3da0d97` passed on 2026-12-09
+([run 48214595489](https://github.com/bowy1/CDS-App-project/actions/runs/48214595489)). On
+2026-12-09 the local full suite passed with 183 tests.
+
+**Tolerances and why they are that size.**
+- 1e-7 bp against QuantLib: both sides use the same conventions, so only floating-point rounding
+  can differ.
+- 0.01 bp for "the bootstrap reprices the quote": the root-finder stops well inside this, and it
+  is far below the 0.1 bp the app displays and any real bid-ask spread.
+- 1e-9 bp when reading files: parsing must reproduce the file's digits exactly.
+- 0.0005 (0.05 percentage points) on displayed probabilities: the app shows them to 0.1%, so
+  half a display step is the most rounding can explain.
+- 0.001 bp (INTU), 0.05 bp (CRM 3Y) and 0.1 bp (CRM 5Y-10Y) for the stale-quote windows: smaller
+  than an ordinary month-to-month move, so a quote inside them is "not moving".
+
+**Boundary and invalid inputs** (`tests/test_app.py`): recovery at 0%, 40% and 80% (10Y default
+probability must rise with R, the direction λ ≈ s / (1 − R) implies), the rate slider at 0% and
+8%, all spreads at 0 bp (100% survival, 0% default: the zero-hazard limit) and at the 20,000 bp
+input maximum (0% survival, no crash); at R = 80% Compare mode leaves CRWV and LUMN out with a
+warning and keeps the other 89 companies; the educational notice is shown with balanced
+formatting. A negative spread is refused by the input box in the browser (AppTest bypasses that
+check, so it is covered by the browser check below).
+
+**Browser check (2026-12-09, AI-assisted, not part of CI).** Every interactive element was driven
+in headless Chromium: 46 checks covering presets, spread inputs and their range limits, both
+sliders, the main-company and peer pickers (including the 9-peer limit), universe name, average,
+risk-free-rate source, quote date, horizon, metric, all downloads, expanders, chart hover and help
+tooltips. All 46 passed with no browser console errors (see `AI_LOG.md`).
+
 ## How to run
 In a GitHub Codespace, or in VS Code on your laptop (first follow
 [`docs/local-setup.md`](docs/local-setup.md); this also works where Codespaces are blocked):
@@ -274,6 +332,16 @@ dated 2026-11-30, is recorded in `data/licensed/README.md`. The app automaticall
 5. After it starts, copy its URL into the **Live app** line at the top of this README.
 
 The app does not need secrets to run. The single-curve mode uses hypothetical scenarios.
+
+### Demo backup
+If the live app is asleep or not reachable during the demo (Community Cloud apps sleep when unused;
+open the link once beforehand and check it is set to public), these screenshots, taken on
+2026-12-09 from the current code, show the main screens:
+1. [Single curve, Investment grade scenario](docs/demo/1_single_curve.png)
+2. [Compare mode: KO vs. the S&P 100 mean](docs/demo/2_compare_KO.png)
+3. [KO's default probability over time](docs/demo/3_history_KO.png)
+4. [A team-flagged (stale) company: INTU](docs/demo/4_flagged_INTU.png)
+5. [R = 80%: CRWV and LUMN left out with a warning](docs/demo/5_high_recovery_left_out.png)
 
 ## Limitations
 - The preset spreads are hypothetical. Observed Capital IQ curves come from `data/licensed/` and

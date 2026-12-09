@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).parent.parent / "app.py"
@@ -111,3 +113,57 @@ def test_flagged_company_is_marked_and_measured_up_to_its_last_unflagged_date():
     assert "history measured up to 2024-11-30" in note
     text = "\n".join(md.value for md in app.markdown)
     assert "On November 30, 2024 the market priced" in text
+
+
+def _kpis(app):
+    """{label: value as a decimal} for the single-mode KPI cards shown in percent."""
+    return {m.label: float(m.value.rstrip("%")) / 100 for m in app.metric if m.value.endswith("%")}
+
+
+def test_single_mode_handles_boundary_inputs():
+    # [REF] limits and direction: with the same spreads, a higher recovery R needs a higher
+    # hazard rate (λ ≈ s / (1 - R)), so the 10Y default probability must rise with R; zero
+    # spreads mean zero hazard (100% survival); the 20,000 bp input maximum must not crash.
+    pd10 = "10Y cumulative default probability"
+    out = {}
+    for R in (0, 40, 80):
+        app = AppTest.from_file(str(APP), default_timeout=120).run()
+        app.slider[0].set_value(R).run()
+        assert not app.exception and not app.error
+        out[R] = _kpis(app)[pd10]
+    assert out[0] < out[40] < out[80] and all(0 <= v <= 1 for v in out.values())
+    for r in (0.0, 8.0):                                  # rate slider limits, in percent
+        app = AppTest.from_file(str(APP), default_timeout=120).run()
+        app.slider[1].set_value(r).run()
+        assert not app.exception and not app.error and 0 < _kpis(app)[pd10] < 1
+    for level, survival, default in ((0.0, 1.0, 0.0), (20000.0, 0.0, 1.0)):
+        app = AppTest.from_file(str(APP), default_timeout=120).run()
+        for T in (1, 3, 5, 7, 10):
+            app.number_input(key=f"s{T}").set_value(level)
+        app.run()
+        assert not app.exception and not app.error
+        k = _kpis(app)
+        assert k["5Y survival probability"] == pytest.approx(survival, abs=0.0005)
+        assert k[pd10] == pytest.approx(default, abs=0.0005)
+    # (A negative spread is refused by the input box itself in the browser; AppTest bypasses
+    # that check, so it is covered by the browser check recorded in the README.)
+
+
+def test_compare_mode_high_recovery_leaves_unfittable_companies_out():
+    # [REF] the data itself: at R = 80% no hazard rate reproduces CRWV's 1,365 bp 7Y quote or
+    # LUMN's curve, so both are left out with a warning and the other 89 companies stay
+    app = AppTest.from_file(str(APP), default_timeout=150).run()
+    app.segmented_control(key="mode").set_value(COMPARE_MODE).run()
+    app.slider[0].set_value(80).run()
+    assert not app.exception
+    warn = next(w.value for w in app.warning if "Left out at R = 80%" in w.value)
+    assert "CRWV" in warn and "LUMN" in warn
+    assert any("**89 companies**" in i.value for i in app.info)
+
+
+def test_educational_notice_is_shown_with_balanced_bold_markers():
+    # [REF] the data itself: the notice is required on every page (instructor's condition for
+    # publishing the Capital IQ data); an unclosed ** once showed up as literal asterisks
+    app = AppTest.from_file(str(APP), default_timeout=120).run()
+    notice = next(w.value for w in app.warning if "educational purposes only" in w.value.lower())
+    assert notice.startswith("**For educational purposes only.**") and notice.count("**") % 2 == 0

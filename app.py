@@ -54,7 +54,7 @@ DATA_DIR = Path(__file__).parent / "data"
 RATE_TENOR = 5  # years: the Treasury yield used as each history date's flat risk-free rate
 MODES =("Single curve", "Compare companies vs. universe")
 DATA_DISCLAIMER = (
-    "**For educational purposes only. Nothing in this app is "
+    "**For educational purposes only.** Nothing in this app is "
     "investment advice; market quotes may contain errors or be stale. Capital IQ data and "
     "downloads containing it are restricted to the permitted educational use."
 )

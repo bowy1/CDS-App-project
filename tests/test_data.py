@@ -520,3 +520,26 @@ def test_quote_flags_bad_files_rejected(text, msg):
     from cds_data import parse_quote_flags
     with pytest.raises(ValueError, match=msg):
         parse_quote_flags(text, "flags.csv")
+
+
+# ---------------------------------------------------------------- public data matches its documentation
+def test_every_published_data_file_is_documented_with_its_terms():
+    # [REF] the data itself: every CSV published in data/ must have a row in the README's Data
+    # table (by name, or by its folder for data/licensed/extra/); licensed Capital IQ files must be
+    # marked "educational use only" there, and each licensed folder must carry the notice that the
+    # instructor's permission requires
+    root = Path(__file__).parent.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    table = [ln for ln in readme.splitlines() if ln.startswith("| `")]
+    rows = {ln.split(" | ")[0]: ln.split(" | ")[-1] for ln in table}
+    for f in sorted((root / "data").rglob("*.csv")):
+        rel = f.relative_to(root / "data").as_posix()
+        key = "licensed/extra/" if rel.startswith("licensed/extra/") else rel
+        hits = [cell for cell in rows if f"`{key}`" in cell]
+        assert hits, f"{rel} is published but not documented in the README Data table"
+        terms = rows[hits[0]].lower()
+        if rel.startswith("licensed/"):
+            assert "educational use only" in terms, f"{rel}: terms must say educational use only"
+    for folder in ("licensed", "licensed/extra"):
+        notice = (root / "data" / folder / "README.md").read_text(encoding="utf-8").lower()
+        assert "educational use only" in notice and "written permission" in notice, folder
